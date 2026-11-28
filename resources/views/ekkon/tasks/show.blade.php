@@ -201,6 +201,38 @@
 
             </div>
 
+            @if ($laeuftSeit && ! $highlightRun)
+                {{-- Lauf läuft im Hintergrund (afterResponse); fertig → Neuladen mit ?lauf=<id>. --}}
+                <div id="ekkon-lauf" class="bg-white shadow-sm sm:rounded-lg p-4 sm:p-6 border-l-4 border-indigo-500 flex items-center gap-3 text-sm text-gray-700"
+                     data-stand="{{ route('module.ekkon.task.stand', [...explode('/', $task->key(), 2), 'seit' => $laeuftSeit]) }}"
+                     data-ziel="{{ route('module.ekkon.task.show', explode('/', $task->key(), 2)) }}">
+                    <svg class="animate-spin h-5 w-5 text-indigo-600" viewBox="0 0 24 24" fill="none">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                    </svg>
+                    <span>Lauf läuft im Hintergrund <span data-zeit></span> – die Seite aktualisiert sich, sobald er fertig ist.</span>
+                </div>
+                <script>
+                    (() => {
+                        const box = document.getElementById('ekkon-lauf');
+                        const zeit = box.querySelector('[data-zeit]');
+                        const fragen = async () => {
+                            try {
+                                const r = await fetch(box.dataset.stand, { headers: { 'Accept': 'application/json' } });
+                                const s = await r.json();
+                                if (s.fertig) {
+                                    window.location.href = box.dataset.ziel + '?lauf=' + s.id;
+                                    return;
+                                }
+                                if (s.sekunden !== null) zeit.textContent = '(' + s.sekunden + ' s)';
+                            } catch (e) { /* nächster Versuch */ }
+                            setTimeout(fragen, 2000);
+                        };
+                        setTimeout(fragen, 1000);
+                    })();
+                </script>
+            @endif
+
             @if ($highlightRun)
                 <div class="bg-white shadow-sm sm:rounded-lg p-4 sm:p-6 border-l-4
                             {{ $highlightRun->status === 'ok' ? 'border-emerald-500' : 'border-red-500' }}">

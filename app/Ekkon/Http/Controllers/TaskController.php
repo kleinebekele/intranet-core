@@ -2,7 +2,9 @@
 
 namespace App\Ekkon\Http\Controllers;
 
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Collection;
@@ -166,25 +168,65 @@ class TaskController extends Controller
             'runs' => $runs,
             'alle' => $alle,
             'stille' => max(0, $gesamt - $runs->total()),
-            'highlightRun' => session('ekkon_run_id')
-                ? TaskRun::find(session('ekkon_run_id'))
+            // Nach "jetzt ausführen" lädt die Seite mit ?lauf=<id> neu.
+            'highlightRun' => $request->integer('lauf')
+                ? TaskRun::query()->where('task_key', $task->key())->find($request->integer('lauf'))
                 : null,
+            // Läuft gerade ein Lauf (eben gestartet oder noch 'running')? Dann fragt die Seite nach.
+            'laeuftSeit' => session('ekkon_manuell_seit')
+                ?? TaskRun::query()->where('task_key', $task->key())->where('status', 'running')
+                    ->where('started_at', '>=', now()->subSeconds($task->lockSeconds()))
+                    ->latest('id')->value('started_at')?->toIso8601String(),
             // Nur die abweichenden Werte; für alles andere gilt der Standard
             // aus der Deklaration (die View fällt selbst darauf zurück).
             'einstellungen' => $this->gespeicherteEinstellungen($task),
         ]);
     }
 
-    /** "Jetzt ausführen": Task synchron starten, Ergebnis auf der Detailseite zeigen. */
-    public function run(string $group, string $name, TaskRunner $runner): RedirectResponse
+    /**
+     * "Jetzt ausführen": Der Lauf startet NACH der Antwort im selben PHP-Prozess
+     * (afterResponse). Synchron lief ein langer Task (Kira/Tickets mit KI) am Proxy
+     * in ein 504 (Emanuel 2026-11-28). Die Detailseite fragt per AJAX nach (stand())
+     * und lädt neu, sobald der Lauf fertig ist.
+     */
+    public function run(string $group, string $name): RedirectResponse
     {
         $task = $this->findOrAbort($group, $name);
+        $key = $task->key();
+        $seit = now()->startOfSecond();
 
-        $run = $runner->run($task, 'manual');
+        dispatch(function () use ($key): void {
+            ignore_user_abort(true);
+            @set_time_limit(0);
+            $task = app(TaskRegistry::class)->find($key);
+            if ($task !== null) {
+                app(TaskRunner::class)->run($task, 'manual');
+            }
+        })->afterResponse();
 
         return redirect()
             ->route('module.ekkon.task.show', ['group' => $group, 'name' => $name])
-            ->with('ekkon_run_id', $run->id);
+            ->with('ekkon_manuell_seit', $seit->toIso8601String());
+    }
+
+    /** AJAX für die Detailseite: jüngster Lauf seit ?seit= (fertig = Status nicht mehr 'running'). */
+    public function stand(Request $request, string $group, string $name): JsonResponse
+    {
+        $task = $this->findOrAbort($group, $name);
+        $seit = rescue(fn () => Carbon::parse((string) $request->query('seit')), now()->subMinutes(5), false);
+
+        $run = TaskRun::query()
+            ->where('task_key', $task->key())
+            ->where('started_at', '>=', $seit)
+            ->latest('id')
+            ->first();
+
+        return response()->json([
+            'id' => $run?->id,
+            'status' => $run?->status,
+            'fertig' => $run !== null && $run->status !== 'running',
+            'sekunden' => $run ? (int) $run->started_at->diffInSeconds(now()) : null,
+        ]);
     }
 
     /** Pause-Schalter: geplante Läufe an/aus (manuell bleibt immer möglich). */

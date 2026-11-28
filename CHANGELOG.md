@@ -19,6 +19,7 @@ Datumsangaben nach ISO (JJJJ-MM-TT). Module (z. B. `do1emu/module-news`,
 - **Falsche Zugangsdaten → Weg zum neuen Passwort:** Die Meldung steht nicht mehr unter dem E-Mail-Feld (wirkte, als sei nur die Adresse falsch), sondern unter dem Passwortfeld in einem roten Kasten mit „E-Mail-Adresse oder Passwort falsch" und dem Knopf „Neues Passwort anfordern". Fehlerschlüssel dafür `zugangsdaten` statt `email` (`LoginRequest`); gesperrt/Microsoft/Drosselung bleiben am E-Mail-Feld.
 
 ### Behoben
+- **Ekkon „Jetzt ausführen" lief bei langen Tasks in ein 504:** Der Lauf startet jetzt nach der Antwort (`afterResponse`); die Detailseite zeigt einen Spinner, fragt `task.stand` alle 2 s ab und lädt mit `?lauf=<id>` neu, sobald der Lauf fertig ist. Läuft beim Öffnen der Seite gerade ein Lauf, wird ebenfalls nachgefragt.
 - **Unsichtbare Knöpfe in älteren Browsern (Samsung-Tablet):** Tailwind 4 schreibt Farben als `oklch()`; Browser ohne oklch verwarfen sie, Knöpfe (Anmelden, Cookie-Hinweis …) hatten weiße Schrift auf Weiß. `resources/css/farben-alt.css` (erzeugt von `tools/farben-alt-css.mjs` aus theme.css und dunkel.css) liefert die Palette als Hex in `@supports not (color: oklch(…))` – moderne Browser sehen sie nicht. Nach Tailwind-Update oder neuer dunkel.css neu erzeugen.
 - **Ekkon: Deadlock beim Aufräumen der Debug-Daten (Waldorf, Waechter/Lebenszeichen):** `TaskRunner::pruneDebug` ändert nur noch einzelne Zeilen per Primärschlüssel statt eines Bereichs-UPDATE; ein Deadlock dort wird übergangen und beim nächsten Lauf nachgeholt.
 

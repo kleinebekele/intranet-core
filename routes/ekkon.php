@@ -17,6 +17,7 @@ Route::middleware(['web', 'auth'])
             Route::get('/', [TaskController::class, 'index'])->name('index');
             Route::get('/task/{group}/{name}', [TaskController::class, 'show'])->name('task.show');
             Route::post('/task/{group}/{name}/run', [TaskController::class, 'run'])->name('task.run');
+            Route::get('/task/{group}/{name}/stand', [TaskController::class, 'stand'])->name('task.stand');
             Route::post('/task/{group}/{name}/toggle', [TaskController::class, 'toggle'])->name('task.toggle');
             Route::post('/task/{group}/{name}/einstellungen', [TaskController::class, 'einstellungen'])->name('task.einstellungen');
 
