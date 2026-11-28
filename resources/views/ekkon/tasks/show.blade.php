@@ -202,8 +202,9 @@
             </div>
 
             @if ($laeuftSeit && ! $highlightRun)
-                {{-- Lauf läuft im Hintergrund (afterResponse); fertig → Neuladen mit ?lauf=<id>. --}}
-                <div id="ekkon-lauf" class="bg-white shadow-sm sm:rounded-lg p-4 sm:p-6 border-l-4 border-indigo-500 flex items-center gap-3 text-sm text-gray-700"
+                {{-- Lauf läuft im Hintergrund (afterResponse); fertig → Neuladen mit ?lauf=<id>. Sichtbar ist der Lauf
+                     als Zeile der Historie (Spinner); der Kasten bleibt unsichtbar und fragt nur nach. --}}
+                <div id="ekkon-lauf" class="hidden"
                      data-stand="{{ route('module.ekkon.task.stand', [...explode('/', $task->key(), 2), 'seit' => $laeuftSeit]) }}"
                      data-ziel="{{ route('module.ekkon.task.show', explode('/', $task->key(), 2)) }}">
                     <svg class="animate-spin h-5 w-5 text-indigo-600" viewBox="0 0 24 24" fill="none">
