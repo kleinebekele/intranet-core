@@ -311,8 +311,17 @@
                                             <span class="text-xs opacity-70">(manuell)</span>
                                         @endif
                                     </td>
-                                    <td class="px-4 py-2 whitespace-nowrap text-right font-mono">
-                                        {{ \App\Ekkon\Models\TaskRun::seconds($run->status === 'skipped' ? null : $run->duration_ms) }}
+                                    @php
+                                        // 'running' länger als die Sperre: Prozess vermutlich gestorben (wird beim nächsten Start abgeschlossen).
+                                        $laeuft = $run->status === 'running' && $run->started_at->gte(now()->subSeconds($task->lockSeconds()));
+                                    @endphp
+                                    <td class="px-4 py-2 whitespace-nowrap text-right font-mono"
+                                        @if ($laeuft) data-laeuft-seit="{{ $run->started_at->getTimestamp() }}" @endif>
+                                        @if ($laeuft)
+                                            {{ (int) $run->started_at->diffInSeconds(now()) }}
+                                        @else
+                                            {{ \App\Ekkon\Models\TaskRun::seconds($run->status === 'skipped' ? null : $run->duration_ms) }}
+                                        @endif
                                     </td>
                                     @php
                                         // Lange Nachrichten kleiner setzen – aber nur diese Spalte
@@ -322,7 +331,19 @@
                                             : ($run->messages ? implode(' ', $run->messages) : (string) ($run->output['skipped'] ?? ''));
                                     @endphp
                                     <td class="px-4 py-2"@if (mb_strlen($msgText) > 150) style="font-size:.7rem;line-height:1.05rem"@endif>
-                                        @if ($run->status === 'error')
+                                        @if ($run->status === 'running')
+                                            @if ($laeuft)
+                                                <span class="inline-flex items-center gap-2">
+                                                    <svg class="animate-spin h-4 w-4 text-indigo-600" viewBox="0 0 24 24" fill="none">
+                                                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                                                    </svg>
+                                                    läuft … (Nachricht und Ergebnis kommen am Ende des Laufs)
+                                                </span>
+                                            @else
+                                                <span class="opacity-70">läuft seit {{ $run->started_at->format('H:i') }} ohne Abschluss – vermutlich abgebrochen; wird beim nächsten Start als Fehler eingetragen.</span>
+                                            @endif
+                                        @elseif ($run->status === 'error')
                                             <span class="font-semibold">Fehler:</span> {{ $run->output['error'] ?? 'unbekannt' }}
                                         @elseif ($run->messages)
                                             {!! implode('<br>', array_map('e', $run->messages)) !!}
@@ -358,4 +379,16 @@
             </div>
         </div>
     </div>
+
+    <script>
+        // Laufende Läufe in der Historie: Sekunden mitzählen (der Abschluss lädt die Seite über den Kasten oben neu).
+        (() => {
+            const zellen = document.querySelectorAll('[data-laeuft-seit]');
+            if (! zellen.length) return;
+            const zaehlen = () => zellen.forEach((z) => {
+                z.textContent = Math.max(0, Math.round(Date.now() / 1000 - Number(z.dataset.laeuftSeit)));
+            });
+            setInterval(zaehlen, 1000);
+        })();
+    </script>
 </x-app-layout>
