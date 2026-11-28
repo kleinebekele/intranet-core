@@ -20,6 +20,7 @@ Datumsangaben nach ISO (JJJJ-MM-TT). Module (z. B. `do1emu/module-news`,
 
 ### Behoben
 - **Ekkon „Jetzt ausführen" lief bei langen Tasks in ein 504:** Der Lauf startet jetzt nach der Antwort (`afterResponse`); die Detailseite zeigt einen Spinner, fragt `task.stand` alle 2 s ab und lädt mit `?lauf=<id>` neu, sobald der Lauf fertig ist. Läuft beim Öffnen der Seite gerade ein Lauf, wird ebenfalls nachgefragt.
+- **Ekkon: Läufe blieben ewig auf „running", wenn der Prozess starb** (Speicher, Zeitlimit, Neustart): Der nächste Lauf desselben Tasks schließt sie beim Start als Fehler „abgebrochen" ab (`TaskRunner::verwaisteAbschliessen`); die Detailseite hört nach Ablauf der Sperrzeit auf zu warten.
 - **Unsichtbare Knöpfe in älteren Browsern (Samsung-Tablet):** Tailwind 4 schreibt Farben als `oklch()`; Browser ohne oklch verwarfen sie, Knöpfe (Anmelden, Cookie-Hinweis …) hatten weiße Schrift auf Weiß. `resources/css/farben-alt.css` (erzeugt von `tools/farben-alt-css.mjs` aus theme.css und dunkel.css) liefert die Palette als Hex in `@supports not (color: oklch(…))` – moderne Browser sehen sie nicht. Nach Tailwind-Update oder neuer dunkel.css neu erzeugen.
 - **Ekkon: Deadlock beim Aufräumen der Debug-Daten (Waldorf, Waechter/Lebenszeichen):** `TaskRunner::pruneDebug` ändert nur noch einzelne Zeilen per Primärschlüssel statt eines Bereichs-UPDATE; ein Deadlock dort wird übergangen und beim nächsten Lauf nachgeholt.
 

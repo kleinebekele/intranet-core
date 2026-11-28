@@ -221,10 +221,13 @@ class TaskController extends Controller
             ->latest('id')
             ->first();
 
+        // Länger 'running' als die Sperre gilt: Prozess gestorben – nicht endlos warten.
+        $verwaist = $run?->status === 'running' && $run->started_at->lt(now()->subSeconds($task->lockSeconds()));
+
         return response()->json([
             'id' => $run?->id,
-            'status' => $run?->status,
-            'fertig' => $run !== null && $run->status !== 'running',
+            'status' => $verwaist ? 'abgebrochen' : $run?->status,
+            'fertig' => $run !== null && ($run->status !== 'running' || $verwaist),
             'sekunden' => $run ? (int) $run->started_at->diffInSeconds(now()) : null,
         ]);
     }

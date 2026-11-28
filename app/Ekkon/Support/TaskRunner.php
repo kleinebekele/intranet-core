@@ -101,6 +101,11 @@ class TaskRunner
             ]);
         }
 
+        // Wer die Sperre hat, ist der einzige laufende Lauf: ältere Zeilen auf 'running' gehören zu Prozessen,
+        // die vor dem Abschluss gestorben sind (Speicher, PHP-FPM-Zeitlimit, Neustart). Sonst blieben sie
+        // für immer „running" und die Detailseite wartete endlos (RAV 2026-11-28, Kira/Tickets).
+        $this->verwaisteAbschliessen($task->key());
+
         $run = TaskRun::create([
             'task_key' => $task->key(),
             'trigger' => $trigger,
@@ -361,6 +366,24 @@ Sobald er nachgeholt ist, kommt eine zweite Meldung.",
                 'task-nachgeholt:'.$task->key().':'.now()->format('Y-m-d-H-i'),
                 $task->key(),
             );
+        } catch (Throwable $e) {
+            report($e);
+        }
+    }
+
+    /** Läufe auf 'running' ohne lebenden Prozess als Fehler „abgebrochen" abschließen. Darf den Lauf nie kippen. */
+    private function verwaisteAbschliessen(string $taskKey): void
+    {
+        try {
+            $verwaist = TaskRun::query()->where('task_key', $taskKey)->where('status', 'running')->get();
+            foreach ($verwaist as $alt) {
+                $alt->update([
+                    'status' => 'error',
+                    'finished_at' => now(),
+                    'duration_ms' => (int) $alt->started_at->diffInMilliseconds(now()),
+                    'output' => ['error' => 'Lauf abgebrochen: Der Prozess endete vor dem Abschluss (Speicher, Zeitlimit oder Neustart). Erkannt beim nächsten Start.'],
+                ]);
+            }
         } catch (Throwable $e) {
             report($e);
         }
