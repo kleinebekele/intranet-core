@@ -30,6 +30,9 @@ class Anmeldeweg
 
     private const COOKIE = 'intranet_anmeldeweg';
 
+    /** Zeitpunkt der letzten Aktion in diesem Browser (für die Passkey-Leerlauffrist). */
+    private const COOKIE_AKTION = 'intranet_letzte_aktion';
+
     /** Nach einer Anmeldung über SSO/Passkey mit Dauer-Cookie. */
     public function merken(User $user, string $weg): void
     {
@@ -38,13 +41,37 @@ class Anmeldeweg
         }
 
         // So lange wie das Angemeldet-bleiben-Cookie selbst.
-        Cookie::queue(self::COOKIE, implode('|', [$user->id, $weg, $this->hash($user)]), 60 * 24 * 400);
+        $jetzt = now()->getTimestamp();
+
+        Cookie::queue(self::COOKIE, implode('|', [$user->id, $weg, $this->hash($user), $jetzt]), 60 * 24 * 400);
+        $this->aktionMerken($user);
+    }
+
+    /** Anmeldezeitpunkt aus dem Merker – null bei Cookies von vor dieser Angabe. */
+    public function seit(Request $request): ?int
+    {
+        $teile = explode('|', (string) $request->cookie(self::COOKIE));
+
+        return isset($teile[3]) && ctype_digit($teile[3]) ? (int) $teile[3] : null;
+    }
+
+    public function aktionMerken(User $user): void
+    {
+        Cookie::queue(self::COOKIE_AKTION, $user->id.'|'.now()->getTimestamp(), 60 * 24 * 400);
+    }
+
+    public function letzteAktion(User $user, Request $request): ?int
+    {
+        [$id, $zeit] = array_pad(explode('|', (string) $request->cookie(self::COOKIE_AKTION), 2), 2, null);
+
+        return (int) $id === $user->id && ctype_digit((string) $zeit) ? (int) $zeit : null;
     }
 
     /** Nach einer Passwort-Anmeldung oder beim Abmelden. */
     public function vergessen(): void
     {
         Cookie::queue(Cookie::forget(self::COOKIE));
+        Cookie::queue(Cookie::forget(self::COOKIE_AKTION));
     }
 
     /**
@@ -53,7 +80,7 @@ class Anmeldeweg
      */
     public function fuer(User $user, Request $request): ?string
     {
-        [$id, $weg, $hash] = array_pad(explode('|', (string) $request->cookie(self::COOKIE), 3), 3, null);
+        [$id, $weg, $hash] = array_pad(explode('|', (string) $request->cookie(self::COOKIE), 4), 3, null);
 
         if ((int) $id !== $user->id
             || ! in_array($weg, [self::MICROSOFT, self::PASSKEY], true)

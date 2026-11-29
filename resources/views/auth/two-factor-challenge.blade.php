@@ -9,6 +9,9 @@
         @else
             Wir haben dir einen 6-stelligen Code <b>per E-Mail</b> geschickt.
             Gib ihn ein, um die Anmeldung abzuschließen.
+            @if ($hatTotp)
+                Deine Authenticator-App kannst du danach im Profil neu einrichten.
+            @endif
         @endif
     </div>
 
@@ -48,8 +51,17 @@
                     Code erneut senden
                 </button>
             </form>
+            @if ($hatTotp)
+                <form method="POST" action="{{ route('two-factor.per-app') }}">
+                    @csrf
+                    <button type="submit" class="underline text-gray-600 hover:text-gray-900">Code aus der App</button>
+                </form>
+            @endif
         @else
-            <span></span>
+            <form method="POST" action="{{ route('two-factor.per-mail') }}">
+                @csrf
+                <button type="submit" class="underline text-gray-600 hover:text-gray-900">Kein Zugriff auf die App? Code per E-Mail</button>
+            </form>
         @endunless
 
         <form method="POST" action="{{ route('logout') }}">

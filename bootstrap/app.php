@@ -32,6 +32,10 @@ $app = Application::configure(basePath: dirname(__DIR__))
         // 2FA-Prüfung: Wer gesperrt ist, braucht keinen zweiten Faktor mehr.
         $middleware->web(append: \App\Http\Middleware\GesperrteAbmelden::class);
 
+        // Passkey-Anmeldung: 90 Tage, aber Abmeldung nach 24 h ohne Aktion.
+        // Vor der 2FA-Prüfung, die eine Rückkehr per Passkey-Cookie durchlässt.
+        $middleware->web(append: \App\Http\Middleware\PasskeySitzungPruefen::class);
+
         // 2FA-Sperre global an der web-Gruppe: schützt automatisch auch alle
         // Modul-Routen, ohne dass Module etwas davon wissen müssen.
         $middleware->web(append: \App\Http\Middleware\EnsureTwoFactorChallenge::class);

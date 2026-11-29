@@ -90,18 +90,17 @@ class PasskeyLoginController extends Controller
             return $this->abweisen(trans('auth.nur_microsoft'));
         }
 
-        Auth::guard('web')->login($user, $request->boolean('remember'));
+        // Passkey-Anmeldungen bleiben immer angemeldet: bis zu 90 Tage, solange
+        // zwischen zwei Aktionen höchstens 24 Stunden liegen (PasskeySitzungPruefen).
+        Auth::guard('web')->login($user, remember: true);
 
         $request->session()->regenerate();
         $request->session()->put('two_factor_passed', true);
+        $request->session()->put('auth.password_confirmed_at', time());
 
         // Ein Passkey ist selbst schon zwei Faktoren (Gerät + PIN/Biometrie) –
         // auch die Rückkehr per Dauer-Cookie fragt deshalb keinen Code.
-        if ($request->boolean('remember')) {
-            app(Anmeldeweg::class)->merken($user, Anmeldeweg::PASSKEY);
-        } else {
-            app(Anmeldeweg::class)->vergessen();
-        }
+        app(Anmeldeweg::class)->merken($user, Anmeldeweg::PASSKEY);
 
         // Nächstes Mal bietet die Anmeldeseite gleich den Passkey an.
         $this->passkeys->geraetMerken($user);

@@ -136,6 +136,79 @@ class PasskeyTest extends TestCase
         $this->assertDatabaseHas('audit_log', ['aktion' => 'anmeldung', 'beschreibung' => 'Mit Passkey.']);
     }
 
+    /** Cookies der Passkey-Anmeldung so mitgeben, wie der Browser sie zurückschickt. */
+    private function mitCookies(\Illuminate\Testing\TestResponse $antwort): array
+    {
+        $namen = ['intranet_anmeldeweg', 'intranet_letzte_aktion', auth()->guard('web')->getRecallerName()];
+        $cookies = [];
+
+        foreach ($namen as $name) {
+            $cookies[$name] = $antwort->getCookie($name)?->getValue();
+        }
+
+        return array_filter($cookies);
+    }
+
+    private function neueSitzung(): void
+    {
+        $this->flushSession();
+        $this->app['auth']->forgetGuards();
+    }
+
+    public function test_passkey_anmeldung_haelt_bei_aktivitaet_und_endet_nach_24_stunden_leerlauf(): void
+    {
+        $user = User::factory()->create();
+        $user->forceFill(['two_factor_enabled' => true])->save();
+        $this->passkeyFuer($user);
+
+        $antwort = $this->postJson('/auth/passkey', [
+            'antwort' => $this->anmeldeAntwort($this->challengeHolen(), ['userHandle' => self::b64((string) $user->id)]),
+        ])->assertOk();
+        $cookies = $this->mitCookies($antwort);
+        $this->assertCount(3, $cookies); // immer angemeldet bleiben, auch ohne Haken
+
+        // 23 h später, Sitzung längst abgelaufen: Rückkehr per Dauer-Cookie, ohne Code.
+        $this->travel(23)->hours();
+        $this->neueSitzung();
+        $antwort = $this->withCookies($cookies)->get('/dashboard')->assertOk();
+        $this->assertAuthenticatedAs($user);
+        $this->assertNotNull(session('auth.password_confirmed_at')); // sensible Bereiche fragen nicht
+        $cookies = array_merge($cookies, $this->mitCookies($antwort));
+
+        // Wieder 23 h: die Aktion von eben zählt, also weiter angemeldet.
+        $this->travel(23)->hours();
+        $this->neueSitzung();
+        $this->withCookies($cookies)->get('/dashboard')->assertOk();
+
+        // 25 h ohne Aktion: zurück zur Anmeldung.
+        $this->travel(25)->hours();
+        $this->neueSitzung();
+        $this->withCookies($cookies)->get('/dashboard')->assertRedirect('/login');
+        $this->assertGuest();
+    }
+
+    public function test_passkey_anmeldung_endet_spaetestens_nach_90_tagen(): void
+    {
+        $user = User::factory()->create();
+        $this->passkeyFuer($user);
+
+        $antwort = $this->postJson('/auth/passkey', [
+            'antwort' => $this->anmeldeAntwort($this->challengeHolen(), ['userHandle' => self::b64((string) $user->id)]),
+        ])->assertOk();
+        $cookies = $this->mitCookies($antwort);
+
+        for ($tag = 1; $tag <= 90; $tag++) {
+            $this->travel(1)->days();
+            $this->neueSitzung();
+            $antwort = $this->withCookies($cookies)->get('/dashboard')->assertOk();
+            $cookies = array_merge($cookies, $this->mitCookies($antwort));
+        }
+
+        $this->travel(2)->hours(); // kurz nach Tag 90, Leerlauf nur 2 h
+        $this->neueSitzung();
+        $this->withCookies($cookies)->get('/dashboard')->assertRedirect('/login');
+    }
+
     public function test_geschuetzter_bereich_bietet_den_passkey_an(): void
     {
         $user = User::factory()->create();

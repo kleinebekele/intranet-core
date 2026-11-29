@@ -15,7 +15,9 @@ use Illuminate\View\View;
 
 /**
  * Die Zwei-Faktor-Abfrage nach dem Passwort-Login: TOTP für Benutzer mit
- * eingerichteter Authenticator-App, sonst Einmalcode per E-Mail.
+ * eingerichteter Authenticator-App, sonst Einmalcode per E-Mail. Wer keinen
+ * Zugriff auf seine App hat, kann auch dann auf den Mail-Code ausweichen
+ * und die App danach im Profil neu einrichten.
  */
 class TwoFactorChallengeController extends Controller
 {
@@ -38,7 +40,7 @@ class TwoFactorChallengeController extends Controller
             return redirect()->route('dashboard');
         }
 
-        $usesTotp = $user->hasTotp();
+        $usesTotp = $this->nutztTotp($request);
 
         if (! $usesTotp) {
             $this->mailCode->sendIfMissing($user);
@@ -48,6 +50,7 @@ class TwoFactorChallengeController extends Controller
             'usesTotp' => $usesTotp,
             'totpApp' => $usesTotp ? $user->totp_app : null,
             'canResend' => ! $usesTotp && $this->mailCode->canResend($user),
+            'hatTotp' => $user->hasTotp(),
             'rememberDays' => $this->trust->enabled() ? $this->trust->days() : 0,
         ]);
     }
@@ -58,7 +61,7 @@ class TwoFactorChallengeController extends Controller
 
         $user = $request->user();
 
-        $valid = $user->hasTotp()
+        $valid = $this->nutztTotp($request)
             ? $this->totpPruefen($user, $request->input('code'))
             : $this->mailCode->verify($user, $request->input('code'));
 
@@ -73,6 +76,7 @@ class TwoFactorChallengeController extends Controller
         }
 
         $request->session()->put('two_factor_passed', true);
+        $request->session()->forget('two_factor_per_mail');
 
         if ($request->boolean('remember_device')) {
             $this->trust->remember($user);
@@ -119,7 +123,7 @@ class TwoFactorChallengeController extends Controller
     {
         $user = $request->user();
 
-        if ($user->hasTotp()) {
+        if ($this->nutztTotp($request)) {
             return redirect()->route('two-factor.challenge');
         }
 
@@ -130,5 +134,26 @@ class TwoFactorChallengeController extends Controller
         $this->mailCode->send($user);
 
         return back()->with('status', 'two-factor-code-sent');
+    }
+
+    /** Kein Zugriff auf die App: für diese Anmeldung auf den Mail-Code ausweichen. */
+    public function perMail(Request $request): RedirectResponse
+    {
+        $request->session()->put('two_factor_per_mail', true);
+
+        return redirect()->route('two-factor.challenge');
+    }
+
+    /** Zurück zur Authenticator-App. */
+    public function perApp(Request $request): RedirectResponse
+    {
+        $request->session()->forget('two_factor_per_mail');
+
+        return redirect()->route('two-factor.challenge');
+    }
+
+    private function nutztTotp(Request $request): bool
+    {
+        return $request->user()->hasTotp() && $request->session()->get('two_factor_per_mail') !== true;
     }
 }

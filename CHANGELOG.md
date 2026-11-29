@@ -7,7 +7,10 @@ Datumsangaben nach ISO (JJJJ-MM-TT). Module (z. B. `do1emu/module-news`,
 
 ## [Unveröffentlicht]
 
+## [1.1.0] – 2026-11-29
+
 ### Hinzugefügt
+- **2FA: Mail-Code statt Authenticator-App:** Auf der Code-Abfrage führt „Kein Zugriff auf die App? Code per E-Mail" für diese Anmeldung zum Mail-Code (Sitzungsmerker `two_factor_per_mail`, Routen `two-factor.per-mail`/`per-app`); die App lässt sich danach im Profil neu einrichten.
 - **Briefanrede je Benutzer:** neue Spalte `users.anrede` (z. B. „Frau Dr. Muster"), gesetzt von Importen; leer = unbekannt. Module nutzen sie für persönliche Mails und fallen ohne sie auf eine neutrale Anrede zurück.
 - **„Antworten an" für Vorlagen-Mails:** `VorlagenMailer::senden(..., antwortAn: [adresse, name])` setzt den Reply-To-Header – für Mails, die im Namen einer Person gehen.
 - **Mail-Platzhalter `{{ konto_einrichten }}`:** in jeder Mailvorlage verfügbar (nicht im Rahmen). Hat der Empfänger noch kein Passwort und meldet sich nicht über Microsoft an, erscheint ein gelb markierter Absatz mit Anleitung und Link „Passwort festlegen"; sonst bleibt er leer. Der Link (`konto.einrichten`, signiert, ohne Mailadresse in der URL) führt auf „Passwort vergessen" mit vorbelegter Adresse. Ermittelt in `VorlagenMailer::senden()` und `VorlagenMail` anhand der Empfängeradresse (`App\Mail\Vorlagen\KontoEinrichten`).
@@ -15,6 +18,7 @@ Datumsangaben nach ISO (JJJJ-MM-TT). Module (z. B. `do1emu/module-news`,
 - **Modulversion in der Modul-Verwaltung:** Unter jedem Modul steht neben Schlüssel und Unterseiten die installierte Paketversion (`App\Support\Version::jeModul()` – Paket = das, in dessen Ordner der Provider liegt). Module im Core (Ekkon) zeigen keine.
 
 ### Geändert
+- **Passkey-Anmeldung bleibt bis zu 90 Tage bestehen,** solange zwischen zwei Aktionen höchstens 24 Stunden liegen (`PasskeySitzungPruefen`, Zeitstempel in den Cookies `intranet_anmeldeweg` und `intranet_letzte_aktion`). Passkey-Anmeldungen setzen das Dauer-Cookie immer, auch ohne Haken „Angemeldet bleiben"; Abmeldung nach Leerlauf nur auf diesem Gerät. Während der Anmeldung gilt das Passwort als bestätigt – sensible Bereiche (RMM/IRMM) fragen nicht erneut.
 - **Modulliste in der Fußzeile nur für Admins:** Die Versionsangabe sehen alle, die aufklappbare Liste der installierten Module nur Administratoren – für alle anderen steht sie nicht im HTML.
 - **Falsche Zugangsdaten → Weg zum neuen Passwort:** Die Meldung steht nicht mehr unter dem E-Mail-Feld (wirkte, als sei nur die Adresse falsch), sondern unter dem Passwortfeld in einem roten Kasten mit „E-Mail-Adresse oder Passwort falsch" und dem Knopf „Neues Passwort anfordern". Fehlerschlüssel dafür `zugangsdaten` statt `email` (`LoginRequest`); gesperrt/Microsoft/Drosselung bleiben am E-Mail-Feld.
 

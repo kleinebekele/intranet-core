@@ -270,6 +270,29 @@ class TwoFactorTest extends TestCase
         $this->assertTrue($user->two_factor_enabled); // 2FA bleibt an, nur wieder per Mail
     }
 
+    public function test_mit_totp_auf_mail_code_ausweichen(): void
+    {
+        $user = $this->userMit2fa();
+        $user->forceFill(['totp_secret' => Totp::generateSecret(), 'totp_confirmed_at' => now()])->save();
+
+        $this->actingAs($user)->get('/two-factor')->assertSee('Code per E-Mail');
+        Mail::assertNothingSent();
+
+        $this->post('/two-factor/per-mail')->assertRedirect('/two-factor');
+
+        $code = null;
+        $this->get('/two-factor')->assertSee('per E-Mail');
+        Mail::assertSent(TwoFactorCodeMail::class, function ($mail) use (&$code) {
+            $code = $mail->code;
+
+            return true;
+        });
+
+        $this->post('/two-factor', ['code' => $code])->assertRedirect('/dashboard');
+        $this->get('/dashboard')->assertOk();
+        $this->assertTrue($user->fresh()->hasTotp()); // App bleibt, Anpassen im Profil
+    }
+
     public function test_profil_seite_rendert_alle_zustaende(): void
     {
         $user = User::factory()->create();

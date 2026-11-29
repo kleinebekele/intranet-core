@@ -39,6 +39,8 @@ Route::middleware('auth')->group(function () {
         ->middleware('throttle:10,1')->name('two-factor.verify');
     Route::post('/two-factor/resend', [TwoFactorChallengeController::class, 'resend'])
         ->middleware('throttle:5,1')->name('two-factor.resend');
+    Route::post('/two-factor/per-mail', [TwoFactorChallengeController::class, 'perMail'])->name('two-factor.per-mail');
+    Route::post('/two-factor/per-app', [TwoFactorChallengeController::class, 'perApp'])->name('two-factor.per-app');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
