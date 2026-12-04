@@ -24,37 +24,47 @@ Lauf-Historie, ihre Einstellungen und ihr Pause-Schalter.
 
 ## Aufbau der Seite
 
-Je Modul gibt es eine Karte, darin die Aufgaben nach Kategorie. Ein Klick auf den Modulkopf
-klappt die Karte auf und zu. Reihenfolge: zuerst **System**, dann die eingeschalteten Module,
-danach ausgeschaltete Module (eingeklappt, mit dem Hinweis *Modul deaktiviert – Tasks laufen
-nicht*), ganz am Ende **Ohne Modul** (Abzeichen *kein Modul angegeben*) für Aufgaben, die sich
-keinem Modul zuordnen lassen – sie laufen immer.
+Ganz oben steht eine Leiste mit Zählern: **Alle**, **Fehler**, **Pausiert**, **OK** und **Nie
+gelaufen**. Ein Klick auf einen Zähler zeigt nur diese Aufgaben (noch ein Klick hebt den Filter
+auf); die Wahl bleibt beim nächsten Besuch erhalten. Daneben sucht das Feld *Task suchen* im
+Namen. Rechts zeigt ein grüner Punkt mit **Cron 60/60**, dass der Scheduler in der letzten Stunde
+jede Minute gestartet wurde; ein Klick darauf zeigt die Startzeiten. Hakt der Cron-Takt, steht
+stattdessen ein gelber oder roter Kasten über der Leiste.
 
-Jede Kachel zeigt:
+Darunter je Modul eine Karte (auf breiten Bildschirmen zwei Spalten), darin jede Aufgabe als
+**eine Zeile**, nach Kategorie gegliedert. Ein Klick auf den Modulkopf klappt die Karte auf und
+zu; auch das merkt sich die Seite. Im Kopf stehen die Anzahl der Aufgaben und – falls vorhanden –
+wie viele gerade Fehler haben oder pausiert sind. Reihenfolge: zuerst **System**, dann die
+eingeschalteten Module, danach ausgeschaltete Module (eingeklappt, mit dem Hinweis *Modul
+deaktiviert – Tasks laufen nicht*), ganz am Ende **Ohne Modul** (Abzeichen *kein Modul
+angegeben*) für Aufgaben, die sich keinem Modul zuordnen lassen – sie laufen immer.
 
-- **letzter:** – wann die Aufgabe zuletzt gelaufen ist.
-- **nächster:** – wann sie laut Zeitplan wieder dran ist. Bei pausierten Aufgaben steht hier „–".
-- **Anzahl:** – wie viele Läufe in der Historie stehen, dahinter der Speicherplatz, den diese
+Jede Zeile zeigt:
+
+- **Punkt** vorn – grün: letzter Lauf in Ordnung, rot: Fehler, bernstein: pausiert, grau: noch nie
+  gelaufen.
+- **letzter / nächster** – heute nur die Uhrzeit, sonst „gestern", „morgen" oder das Datum. Mit der
+  Maus über „letzter" steht die genaue Zeit. Bei pausierten Aufgaben steht bei „nächster" ein „–".
+- **Läufe** – wie viele Läufe in der Historie stehen, dahinter der Speicherplatz, den diese
   Einträge belegen. So fällt auf, welche Aufgabe die Historie vollschreibt.
-- **⌀-Dauer:** – mittlere Laufzeit in Sekunden, in Klammern die kürzeste und die längste. Die
-  Farbe reicht von Türkis (sehr schnell) über Grün, Gelb und Orange bis Rot und Schwarz (sehr
-  langsam).
+- **⌀-Dauer** – mittlere Laufzeit in Sekunden (mit der Maus: kürzeste und längste). Die Farbe
+  reicht von Türkis (sehr schnell) über Grün, Gelb und Orange bis Rot und Schwarz (sehr langsam).
 
 Ein Klick auf den Namen öffnet die Detailseite mit Beschreibung, Einstellungen und
 Lauf-Historie.
 
-## Farben und Abzeichen
+## Farben
 
-- **Rot mit „Fehler"** – der letzte Lauf ist gescheitert. Die Fehlermeldung steht in der
-  Lauf-Historie auf der Detailseite.
-- **Bernstein mit „pausiert"** – die Aufgabe läuft nicht nach Zeitplan. Pausierte Aufgaben
-  stehen am Ende ihrer Kategorie, damit auf einen Blick klar ist, was arbeitet und was ruht.
-  Pausiert schlägt Fehler: Eine ruhende Aufgabe wird bernsteinfarben gezeigt, das
-  Fehler-Abzeichen bleibt aber stehen.
+- **Rote Zeile** – der letzte Lauf ist gescheitert. Die Fehlermeldung steht in der Lauf-Historie
+  auf der Detailseite.
+- **Blasse Zeile mit bernsteinfarbenem Punkt** – die Aufgabe läuft nicht nach Zeitplan.
+  Pausierte Aufgaben stehen am Ende ihrer Kategorie, damit auf einen Blick klar ist, was
+  arbeitet und was ruht. Pausiert schlägt Fehler: Eine ruhende Aufgabe wird nicht rot gezeigt,
+  hinter dem Namen steht dann aber klein „Fehler".
 
 ## Jetzt ausführen
 
-Der Knopf **jetzt ausführen** startet die Aufgabe sofort von Hand. Die Seite wartet, bis der
+Das Läufer-Symbol rechts in der Zeile (**jetzt ausführen**) startet die Aufgabe sofort von Hand. Die Seite wartet, bis der
 Lauf fertig ist, und zeigt danach auf der Detailseite das **Ergebnis des manuellen Laufs**.
 Bei langen Aufgaben kann das dauern – bitte nicht mehrfach klicken; ein zweiter Start während
 eines laufenden wird ohnehin übersprungen.
@@ -64,8 +74,7 @@ Aufgabe nach einer Änderung einmal gezielt zu prüfen, ohne den Zeitplan wieder
 
 ## Pausieren und fortsetzen
 
-Der kleine Knopf neben „jetzt ausführen" schaltet die **geplanten Läufe** aus (⏸) und wieder
-ein (▶). Pausiert ist nur der Zeitplan: Von Hand lässt sich die Aufgabe weiterhin starten.
+Das Symbol daneben schaltet die **geplanten Läufe** aus (⏸) und wieder ein (▶). Pausiert ist nur der Zeitplan: Von Hand lässt sich die Aufgabe weiterhin starten.
 Einstellungen und Historie bleiben beim Pausieren erhalten.
 
 Aufgaben können auch **von selbst** pausiert werden: Läuft eine Aufgabe ungewöhnlich lange,

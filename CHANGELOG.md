@@ -7,6 +7,11 @@ Datumsangaben nach ISO (JJJJ-MM-TT). Module (z. B. `do1emu/module-news`,
 
 ## [Unveröffentlicht]
 
+## [1.2.0] – 2026-12-04
+
+### Geändert
+- **Ekkon-Aufgaben kompakt:** statt großer Kacheln eine Zeile je Task (Statuspunkt, letzter/nächster Lauf, Läufe, ⌀-Dauer, Symbole für Ausführen/Pause), Module in zwei Spalten. Oben Zähler-Leiste als Filter (Fehler/Pausiert/OK/Nie gelaufen) und Suche; Filter und auf-/zugeklappte Module merkt sich der Browser. Der Cron-Takt ist im Normalfall nur noch eine Zeile, der große Kasten erscheint nur bei Problemen.
+
 ## [1.1.1] – 2026-12-04
 
 ### Geändert
