@@ -117,8 +117,9 @@
                 const neu = new DOMParser().parseFromString(await r.text(), 'text/html');
                 // FLIP: Lage jeder Zeile vor dem Tausch merken, nach dem Tausch vom alten
                 // Platz aus an den neuen gleiten lassen – so sieht man, wer nach oben rückt.
-                const vorher = new Map();
+                const vorher = new Map(), letzterVorher = new Map();
                 document.querySelectorAll('#ekkon-module [data-zeile]').forEach(tr => {
+                    letzterVorher.set(tr.dataset.zeile, tr.dataset.letzter);
                     if (tr.offsetParent !== null) vorher.set(tr.dataset.zeile, tr.getBoundingClientRect().top);
                 });
                 for (const id of ['ekkon-zaehler', 'ekkon-module']) {
@@ -128,6 +129,15 @@
                 await this.$nextTick();
                 requestAnimationFrame(() => {
                     document.querySelectorAll('#ekkon-module [data-zeile]').forEach(tr => {
+                        // Seit der letzten Aktualisierung gelaufen? Kurz grün aufblinken – auch Läufe,
+                        // die schneller fertig waren, als der 5-s-Puls sie als „läuft" sehen konnte.
+                        if (tr.offsetParent !== null && letzterVorher.has(tr.dataset.zeile)
+                            && letzterVorher.get(tr.dataset.zeile) !== tr.dataset.letzter) {
+                            tr.animate([
+                                { backgroundColor: 'rgb(16 185 129 / .35)' },
+                                { backgroundColor: 'transparent' },
+                            ], { duration: 1600, easing: 'ease-out' });
+                        }
                         const alt = vorher.get(tr.dataset.zeile);
                         if (alt === undefined || tr.offsetParent === null) return;
                         const versatz = alt - tr.getBoundingClientRect().top;
@@ -360,8 +370,15 @@
                             $zeilen[] = ['key' => $k, 'task' => $t, 'naechsterAm' => $naechsterAm];
                         }
                     }
-                    usort($zeilen, fn ($a, $b) => [$a['naechsterAm'] === null, $a['naechsterAm']?->getTimestamp() ?? 0, $a['key']]
-                        <=> [$b['naechsterAm'] === null, $b['naechsterAm']?->getTimestamp() ?? 0, $b['key']]);
+                    // Ein laufender Task ist „jetzt" dran und steht deshalb ganz oben (der am längsten laufende zuerst).
+                    $rang = fn ($z) => [
+                        ! isset($laufend[$z['key']]),
+                        $laufend[$z['key']] ?? 0,
+                        $z['naechsterAm'] === null,
+                        $z['naechsterAm']?->getTimestamp() ?? 0,
+                        $z['key'],
+                    ];
+                    usort($zeilen, fn ($a, $b) => $rang($a) <=> $rang($b));
                     $modulKeys = array_map(fn ($zeile) => [$zeile['key'], $zustaende[$zeile['key']], ($warnungen[$zeile['key']] ?? 0) > 0], $zeilen);
                     $modulZaehler = array_count_values(array_column($modulKeys, 1));
                     $speicherKey = 'ekkon-modul-'.($modul['key'] ?? 'ohne');
@@ -423,7 +440,7 @@
                                         $urlEinst = route('module.ekkon.task.einstellungen.teil', [$group, $name]);
                                         $urlLogs = route('module.ekkon.task.logs', [$group, $name]);
                                     @endphp
-                                    <tr data-zeile="{{ $key }}" x-show="passt(@js($key), @js($z), @js($fehler10 > 0))" :class="laufend[@js($key)] && 'ekkon-laeuft-zeile'"
+                                    <tr data-zeile="{{ $key }}" data-letzter="{{ ($lastRuns[$key] ?? null)?->id }}" x-show="passt(@js($key), @js($z), @js($fehler10 > 0))" :class="laufend[@js($key)] && 'ekkon-laeuft-zeile'"
                                         class="group border-t border-gray-100 hover:bg-gray-50
                                                @if ($z === 'fehler') bg-red-50 @elseif ($paused) text-gray-400 @endif">
                                         <td class="pl-4 pr-1 py-1">

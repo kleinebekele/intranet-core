@@ -7,6 +7,11 @@ Datumsangaben nach ISO (JJJJ-MM-TT). Module (z. B. `do1emu/module-news`,
 
 ## [Unveröffentlicht]
 
+## [1.4.1] – 2026-12-04
+
+### Geändert
+- Ekkon-Übersicht: laufende Tasks stehen in ihrer Karte ganz oben. Jede Zeile, deren letzter Lauf sich seit der vorigen Aktualisierung geändert hat, blinkt kurz grün auf – auch Läufe, die schneller fertig waren, als der 5-s-Puls sie als „läuft" sehen konnte.
+
 ## [1.4.0] – 2026-12-04
 
 ### Geändert
