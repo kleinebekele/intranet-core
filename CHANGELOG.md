@@ -7,6 +7,11 @@ Datumsangaben nach ISO (JJJJ-MM-TT). Module (z. B. `do1emu/module-news`,
 
 ## [Unveröffentlicht]
 
+## [1.5.0] – 2026-12-04
+
+### Hinzugefügt
+- Ekkon-Übersicht: Schalter **gruppiert** (Standard an, wird gemerkt). Ohne Gruppierung stehen alle Tasks in einer Liste nach dem nächsten Lauf, mit Modul-Spalte, und ein Suchfeld erscheint (filtert ab 3 Zeichen ohne Enter). Die Zeile liegt dafür in `ekkon::tasks.teil-zeile`.
+
 ## [1.4.3] – 2026-12-04
 
 ### Geändert

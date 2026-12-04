@@ -26,6 +26,34 @@
         // Warnung = mindestens ein Fehler in den letzten 10 Läufen (quer zu den Zuständen oben).
         $zaehler['warnung'] = count(array_intersect_key($warnungen, $zustaende));
 
+        // Zeilen sortiert nach dem nächsten Lauf (der nächste ganz oben). Pausierte haben keinen
+        // nächsten Lauf und stehen am Ende. Die Kategorie braucht keine Zwischenüberschrift: die
+        // Gruppe steht vor jedem Namen.
+        $zeilenVon = function (array $kategorien, ?string $modulName = null) use ($states, $zustaende): array {
+            $zeilen = [];
+            foreach ($kategorien as $tasks) {
+                foreach ($tasks as $k => $t) {
+                    $st = $states->get($k);
+                    if ($zustaende[$k] === 'pausiert') {
+                        $naechsterAm = null;
+                    } elseif ($st?->next_run_at?->isFuture()) {
+                        $naechsterAm = $st->next_run_at;
+                    } else {
+                        $naechsterAm = \Illuminate\Support\Carbon::instance($t->nextRunDate());
+                    }
+                    $zeilen[] = ['key' => $k, 'task' => $t, 'naechsterAm' => $naechsterAm, 'modul' => $modulName];
+                }
+            }
+
+            return $zeilen;
+        };
+        $sortieren = function (array $zeilen): array {
+            $rang = fn ($z) => [$z['naechsterAm'] === null, $z['naechsterAm']?->getTimestamp() ?? 0, $z['key']];
+            usort($zeilen, fn ($a, $b) => $rang($a) <=> $rang($b));
+
+            return $zeilen;
+        };
+
         $oeffnenBeimStart = null;
         if ($oeffnen) {
             $teile = explode('/', $oeffnen['key'], 2);
@@ -79,6 +107,7 @@
         // Filter, Suche und auf-/zugeklappte Module bleiben dabei erhalten.
         window.ekkonAufgaben = (stand, laufend, pulsUrl, oeffnenBeimStart) => ({
             suche: '',
+            gruppiert: (() => { try { return localStorage.getItem('ekkon-tasks-gruppiert') !== '0'; } catch (e) { return true; } })(),
             filter: (() => { try { return localStorage.getItem('ekkon-tasks-filter') || 'alle'; } catch (e) { return 'alle'; } })(),
             stand,
             laufend,
@@ -86,6 +115,7 @@
             lauf: null,
             init() {
                 this.$watch('filter', f => { try { localStorage.setItem('ekkon-tasks-filter', f); } catch (e) {} });
+                this.$watch('gruppiert', g => { try { localStorage.setItem('ekkon-tasks-gruppiert', g ? '1' : '0'); } catch (e) {} });
                 // ?task=…&ansicht=… (alte Detailseite, Rückkehr nach dem Speichern): Fenster gleich öffnen.
                 if (oeffnenBeimStart) {
                     this.$nextTick(() => this.oeffnen(oeffnenBeimStart.ansicht, oeffnenBeimStart.key, oeffnenBeimStart.url));
@@ -122,7 +152,7 @@
                     letzterVorher.set(tr.dataset.zeile, tr.dataset.letzter);
                     if (tr.offsetParent !== null) vorher.set(tr.dataset.zeile, tr.getBoundingClientRect().top);
                 });
-                for (const id of ['ekkon-zaehler', 'ekkon-module']) {
+                for (const id of ['ekkon-zaehler', 'ekkon-module', 'ekkon-liste']) {
                     const alt = document.getElementById(id), frisch = neu.getElementById(id);
                     if (alt && frisch) alt.replaceWith(frisch);
                 }
@@ -186,8 +216,9 @@
             passt(key, zustand, warnung) {
                 if (this.filter === 'warnung') { if (! warnung) return false; }
                 else if (this.filter !== 'alle' && zustand !== this.filter) return false;
-                const s = this.suche.trim().toLowerCase();
-                return s === '' || key.toLowerCase().includes(s);
+                // Suche nur in der ungruppierten Liste und erst ab 3 Zeichen.
+                const s = this.gruppiert ? '' : this.suche.trim().toLowerCase();
+                return s.length < 3 || key.toLowerCase().includes(s);
             },
             laeuftSeit(key) {
                 return this.laufend[key] ? Math.max(0, this.jetzt - this.laufend[key]) : null;
@@ -323,8 +354,14 @@
                 @endforeach
                 </div>
 
-                <input type="search" x-model="suche" placeholder="Task suchen …"
-                       class="rounded-md border-gray-300 text-sm py-1 w-56">
+                <label class="inline-flex items-center gap-2 text-gray-600 select-none">
+                    <input type="checkbox" x-model="gruppiert" class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                    gruppiert
+                </label>
+
+                <input type="search" x-show="! gruppiert" x-cloak x-model="suche" placeholder="Task suchen (ab 3 Zeichen) …"
+                       x-effect="if (! gruppiert) $nextTick(() => $el.focus())"
+                       class="rounded-md border-gray-300 text-sm py-1 w-64">
 
                 @if ($taktOk)
                     <details id="cron-takt" class="ml-auto text-gray-500">
@@ -350,32 +387,10 @@
             </section>
 
             {{-- Module nebeneinander, jede Task eine Zeile --}}
-            <div id="ekkon-module" class="columns-1 2xl:columns-2 gap-4">
+            <div id="ekkon-module" x-show="gruppiert" class="columns-1 2xl:columns-2 gap-4">
             @forelse ($module as $modul)
                 @php
-                    // Zeilen der Karte, sortiert nach dem nächsten Lauf (der nächste ganz oben).
-                    // Pausierte haben keinen nächsten Lauf und stehen am Ende. Die Kategorie
-                    // braucht keine Zwischenüberschrift mehr: die Gruppe steht vor jedem Namen.
-                    $zeilen = [];
-                    foreach ($modul['kategorien'] as $tasks) {
-                        foreach ($tasks as $k => $t) {
-                            $st = $states->get($k);
-                            if ($zustaende[$k] === 'pausiert') {
-                                $naechsterAm = null;
-                            } elseif ($st?->next_run_at?->isFuture()) {
-                                $naechsterAm = $st->next_run_at;
-                            } else {
-                                $naechsterAm = \Illuminate\Support\Carbon::instance($t->nextRunDate());
-                            }
-                            $zeilen[] = ['key' => $k, 'task' => $t, 'naechsterAm' => $naechsterAm];
-                        }
-                    }
-                    $rang = fn ($z) => [
-                        $z['naechsterAm'] === null,
-                        $z['naechsterAm']?->getTimestamp() ?? 0,
-                        $z['key'],
-                    ];
-                    usort($zeilen, fn ($a, $b) => $rang($a) <=> $rang($b));
+                    $zeilen = $sortieren($zeilenVon($modul['kategorien']));
                     $modulKeys = array_map(fn ($zeile) => [$zeile['key'], $zustaende[$zeile['key']], ($warnungen[$zeile['key']] ?? 0) > 0], $zeilen);
                     $modulZaehler = array_count_values(array_column($modulKeys, 1));
                     $speicherKey = 'ekkon-modul-'.($modul['key'] ?? 'ohne');
@@ -407,7 +422,7 @@
                         <i class='bx ml-auto text-xl text-gray-400' :class="offen ? 'bx-chevron-up' : 'bx-chevron-down'"></i>
                     </button>
 
-                    <div x-show="offen || suche !== '' || filter !== 'alle'" @if (! $modul['aktiv']) x-cloak @endif class="overflow-x-auto border-t border-gray-100">
+                    <div x-show="offen || filter !== 'alle'" @if (! $modul['aktiv']) x-cloak @endif class="overflow-x-auto border-t border-gray-100">
                         <table class="w-full text-sm">
                             <thead>
                                 <tr class="text-xs text-gray-400 text-left">
@@ -425,103 +440,7 @@
                             </thead>
                             <tbody>
                                 @foreach ($zeilen as $zeile)
-                                    @php
-                                        $key = $zeile['key'];
-                                        $task = $zeile['task'];
-                                        [$group, $name] = explode('/', $key, 2);
-                                        $stat = $stats[$key] ?? null;
-                                        $z = $zustaende[$key];
-                                        $paused = $z === 'pausiert';
-                                        $naechster = $zeile['naechsterAm'] ? $zeit($zeile['naechsterAm']) : '–';
-                                        $fehler10 = $warnungen[$key] ?? 0;
-                                        $urlEinst = route('module.ekkon.task.einstellungen.teil', [$group, $name]);
-                                        $urlLogs = route('module.ekkon.task.logs', [$group, $name]);
-                                    @endphp
-                                    <tr data-zeile="{{ $key }}" data-letzter="{{ ($lastRuns[$key] ?? null)?->id }}" x-show="passt(@js($key), @js($z), @js($fehler10 > 0))" :class="laufend[@js($key)] && 'ekkon-laeuft-zeile'"
-                                        class="group border-t border-gray-100 hover:bg-gray-50
-                                               @if ($z === 'fehler') bg-red-50 @elseif ($paused) text-gray-400 @endif">
-                                        <td class="pl-4 pr-1 py-1">
-                                            <span class="inline-block h-2.5 w-2.5 rounded-full {{ $punkt[$z] }}" title="{{ $punktTitel[$z] }}"></span>
-                                        </td>
-                                        <td class="py-1 pr-2 [overflow-wrap:anywhere]">
-                                            <a href="{{ route('module.ekkon.task.show', [$group, $name]) }}"
-                                               @click.prevent="oeffnen('logs', @js($key), @js($urlLogs))"
-                                               class="hover:underline {{ $paused ? '' : 'text-indigo-700' }}"
-                                               @if ($task->description) title="{{ $task->description }}" @endif>
-                                                <span class="opacity-60">{{ $group }}/</span><span class="font-medium">{{ $name }}</span>
-                                            </a>
-                                            {{-- Pausiert schlägt Fehler – der alte Fehler bleibt aber erkennbar. --}}
-                                            @if ($paused && ($lastRuns[$key] ?? null)?->status === 'error')
-                                                <span class="ml-1 text-xs font-semibold text-red-600" title="letzter Lauf mit Fehler">Fehler</span>
-                                            @endif
-                                        </td>
-                                        <td class="py-1 pr-2 text-right whitespace-nowrap tabular-nums {{ $z === 'fehler' ? 'text-red-700 font-semibold' : '' }}"
-                                            title="{{ $stat?->last_run ? \Illuminate\Support\Carbon::parse($stat->last_run)->format('d.m.Y H:i:s') : '' }}">
-                                            <span x-show="laufend[@js($key)]" class="font-semibold" style="color: var(--color-emerald-600, #059669)"
-                                                  x-text="'läuft ' + laeuftSeit(@js($key)) + ' s'"></span>
-                                            <span x-show="! laufend[@js($key)]">{{ $zeit($stat?->last_run) }}</span>
-                                        </td>
-                                        <td class="py-1 pr-2 text-right whitespace-nowrap tabular-nums"
-                                            title="{{ $zeile['naechsterAm']?->format('d.m.Y H:i') }}">{{ $naechster }}</td>
-                                        <td class="py-1 pr-2 text-right whitespace-nowrap tabular-nums">
-                                            @if (($stat?->runs ?? 0) > 0)
-                                                <span title="belegen {{ \App\Ekkon\Models\TaskRun::bytes($speicher[$key] ?? 0) }} (Ergebnis + Nachrichten + Debug aller Läufe)">{{ number_format($stat->runs, 0, ',', '.') }}</span>
-                                            @else
-                                                <span class="text-gray-300">–</span>
-                                            @endif
-                                        </td>
-                                        <td class="py-1 pr-2 text-right whitespace-nowrap">
-                                            @if ($stat && $stat->avg_ms !== null)
-                                                <span class="rounded px-1.5 py-0.5 text-xs font-semibold {{ $task->durationClasses($stat->avg_ms) }}"
-                                                      title="min {{ round($stat->min_ms / 1000) }} s · max {{ round($stat->max_ms / 1000) }} s">
-                                                    {{ round($stat->avg_ms / 1000) }} s
-                                                </span>
-                                            @else
-                                                <span class="text-gray-300">–</span>
-                                            @endif
-                                        </td>
-                                        <td class="py-0.5 px-1 text-center">
-                                            @if ($fehler10 > 0)
-                                                <button type="button" @click="oeffnen('logs', @js($key), @js($urlLogs))"
-                                                        title="{{ $fehler10 }} von den letzten 10 Läufen mit Fehler – Logs öffnen"
-                                                        class="inline-flex items-center gap-0.5 rounded px-1 text-base leading-6 hover:bg-gray-200 {{ $fehler10 >= 5 ? 'text-red-600' : 'text-amber-500' }}">
-                                                    <i class='bx bx-error'></i><span class="text-xs font-semibold">{{ $fehler10 }}</span>
-                                                </button>
-                                            @endif
-                                        </td>
-                                        <td class="py-0.5 px-1 text-center">
-                                            <button type="button" @click="oeffnen('einstellungen', @js($key), @js($urlEinst))"
-                                                    title="{{ $task->einstellungen ? 'Einstellungen' : 'Einstellungen (Zeitplan, Beschreibung – nichts einzustellen)' }}"
-                                                    class="rounded px-1 text-base leading-6 hover:bg-gray-200 group-hover:text-gray-700 {{ $task->einstellungen ? 'text-gray-500' : 'text-gray-300' }}">
-                                                <i class='bx bx-cog'></i>
-                                            </button>
-                                        </td>
-                                        <td class="py-0.5 px-1 text-center">
-                                            <button type="button" @click="oeffnen('logs', @js($key), @js($urlLogs))" title="Logs"
-                                                    class="rounded px-1 text-base leading-6 text-gray-500 hover:bg-gray-200 group-hover:text-gray-700">
-                                                <i class='bx bx-list-ul'></i>
-                                            </button>
-                                        </td>
-                                        <td class="py-0.5 pr-3">
-                                            <div class="flex justify-end gap-1">
-                                                <form method="POST" action="{{ route('module.ekkon.task.run', [$group, $name]) }}"
-                                                      @submit.prevent="starten($el, @js($key))">
-                                                    @csrf
-                                                    <button type="submit" :title="laufend[@js($key)] ? 'läuft gerade – ein zweiter Start wird übersprungen' : 'jetzt ausführen'"
-                                                            class="rounded px-1.5 text-base leading-6 text-gray-400 group-hover:text-indigo-600 hover:bg-indigo-600 hover:!text-white">
-                                                        <i class='bx bx-run' :class="laufend[@js($key)] && 'ekkon-renn'"></i>
-                                                    </button>
-                                                </form>
-                                                <form method="POST" action="{{ route('module.ekkon.task.toggle', [$group, $name]) }}">
-                                                    @csrf
-                                                    <button type="submit" title="{{ $paused ? 'geplante Läufe aktivieren' : 'geplante Läufe pausieren' }}"
-                                                            class="rounded px-1.5 text-base leading-6 {{ $paused ? 'text-amber-500' : 'text-gray-400' }} group-hover:text-gray-700 hover:bg-gray-200">
-                                                        <i class='bx {{ $paused ? 'bx-play' : 'bx-pause' }}'></i>
-                                                    </button>
-                                                </form>
-                                            </div>
-                                        </td>
-                                    </tr>
+                                    @include('ekkon::tasks.teil-zeile')
                                 @endforeach
                             </tbody>
                         </table>
@@ -534,6 +453,39 @@
                 </div>
             @endforelse
             </div>
+
+            {{-- Ungruppiert: alle Tasks untereinander, sortiert nach dem nächsten Lauf --}}
+            @php
+                $alleZeilen = [];
+                foreach ($module as $modul) {
+                    array_push($alleZeilen, ...$zeilenVon($modul['kategorien'], $modul['name']));
+                }
+                $alleZeilen = $sortieren($alleZeilen);
+            @endphp
+            <section id="ekkon-liste" x-show="! gruppiert" x-cloak class="bg-white shadow-sm sm:rounded-lg overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="text-xs text-gray-400 text-left">
+                            <th class="w-6"></th>
+                            <th class="py-1.5 pr-2 font-normal">Task</th>
+                            <th class="py-1.5 pr-2 font-normal">Modul</th>
+                            <th class="py-1.5 pr-2 font-normal text-right whitespace-nowrap">letzter</th>
+                            <th class="py-1.5 pr-2 font-normal text-right whitespace-nowrap" title="sortiert: der nächste Lauf steht oben">nächster ↓</th>
+                            <th class="py-1.5 pr-2 font-normal text-right whitespace-nowrap" title="Anzahl Läufe (mit der Maus: belegter Platz)">Läufe</th>
+                            <th class="py-1.5 pr-2 font-normal text-right whitespace-nowrap" title="durchschnittliche Dauer (min/max)">⌀-Dauer</th>
+                            <th class="py-1.5 px-1 font-normal text-center" title="Warnungen: Fehler in den letzten 10 Läufen"><i class='bx bx-error'></i></th>
+                            <th class="py-1.5 px-1 font-normal text-center" title="Einstellungen"><i class='bx bx-cog'></i></th>
+                            <th class="py-1.5 px-1 font-normal text-center" title="Logs"><i class='bx bx-list-ul'></i></th>
+                            <th class="w-16"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($alleZeilen as $zeile)
+                            @include('ekkon::tasks.teil-zeile', ['mitModul' => $zeile['modul']])
+                        @endforeach
+                    </tbody>
+                </table>
+            </section>
         </div>
 
         {{-- Fenster „Einstellungen" / „Logs" (ersetzt die frühere Detailseite). Bewusst x-show statt

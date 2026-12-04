@@ -27,8 +27,9 @@ Lauf-Historie, ihre Einstellungen und ihr Pause-Schalter.
 Ganz oben steht eine Leiste mit Zählern: **Alle**, **Fehler** (letzter Lauf gescheitert),
 **Warnungen** (mindestens ein Fehler in den letzten 10 Läufen), **Pausiert**, **OK** und **Nie
 gelaufen**. Ein Klick auf einen Zähler zeigt nur diese Aufgaben (noch ein Klick hebt den Filter
-auf); die Wahl bleibt beim nächsten Besuch erhalten. Daneben sucht das Feld *Task suchen* im
-Namen. Rechts zeigt ein grüner Punkt mit **Cron 60/60**, dass der Scheduler in der letzten Stunde
+auf); die Wahl bleibt beim nächsten Besuch erhalten. Daneben schaltet **gruppiert** zwischen den Karten je Modul und einer
+einzigen Liste aller Aufgaben (mit Modul-Spalte) um. In der Liste erscheint das Feld *Task suchen*:
+ab drei Buchstaben blendet es alles aus, was nicht passt – ohne Enter. Rechts zeigt ein grüner Punkt mit **Cron 60/60**, dass der Scheduler in der letzten Stunde
 jede Minute gestartet wurde; ein Klick darauf zeigt die Startzeiten. Hakt der Cron-Takt, steht
 stattdessen ein gelber oder roter Kasten über der Leiste.
 
