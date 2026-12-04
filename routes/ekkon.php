@@ -15,6 +15,7 @@ Route::middleware(['web', 'auth'])
         // unabhängig davon, was in der Modul-Verwaltung eingestellt wird.
         Route::middleware(EnsureUserIsAdmin::class)->group(function (): void {
             Route::get('/', [TaskController::class, 'index'])->name('index');
+            Route::get('/puls', [TaskController::class, 'puls'])->name('puls');
             Route::get('/task/{group}/{name}', [TaskController::class, 'show'])->name('task.show');
             Route::post('/task/{group}/{name}/run', [TaskController::class, 'run'])->name('task.run');
             Route::get('/task/{group}/{name}/stand', [TaskController::class, 'stand'])->name('task.stand');

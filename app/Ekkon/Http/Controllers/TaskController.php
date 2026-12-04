@@ -77,7 +77,35 @@ class TaskController extends Controller
             // Das muss man sehen – sonst fehlt lautlos ein Task.
             'kollisionen' => $this->registry->kollisionen(),
             ...$this->cronTakt(),
+            ...$this->pulsDaten(),
         ]);
+    }
+
+    /**
+     * Leichte Abfrage für die Live-Aktualisierung der Übersicht (alle paar Sekunden):
+     * höchste Lauf-ID + gerade laufende Tasks. Ändert sich eines davon, lädt die Seite
+     * ihre Tabelle neu – die teuren Statistiken laufen also nur, wenn wirklich etwas
+     * passiert ist.
+     */
+    public function puls(): JsonResponse
+    {
+        return response()->json($this->pulsDaten());
+    }
+
+    /** @return array{stand: int, laufend: array<string, int>} Task-Key => Startzeit (Unix-Sekunden) */
+    private function pulsDaten(): array
+    {
+        $laufend = [];
+        // Ältere 'running'-Zeilen sind verwaiste Prozesse (TaskRunner räumt sie beim nächsten Lauf ab).
+        foreach (TaskRun::query()->where('status', 'running')->where('started_at', '>=', now()->subHours(6))
+            ->get(['task_key', 'started_at']) as $run) {
+            $laufend[$run->task_key] = max($laufend[$run->task_key] ?? 0, $run->started_at->getTimestamp());
+        }
+
+        return [
+            'stand' => (int) TaskRun::query()->max('id'),
+            'laufend' => $laufend,
+        ];
     }
 
     /**
@@ -189,7 +217,7 @@ class TaskController extends Controller
      * in ein 504 (Emanuel 2026-11-28). Die Detailseite fragt per AJAX nach (stand())
      * und lädt neu, sobald der Lauf fertig ist.
      */
-    public function run(string $group, string $name): RedirectResponse
+    public function run(Request $request, string $group, string $name): RedirectResponse|JsonResponse
     {
         $task = $this->findOrAbort($group, $name);
         $key = $task->key();
@@ -203,6 +231,14 @@ class TaskController extends Controller
                 app(TaskRunner::class)->run($task, 'manual');
             }
         })->afterResponse();
+
+        // Übersicht: Lauf im Modal verfolgen statt zur Detailseite zu springen.
+        if ($request->expectsJson()) {
+            return response()->json([
+                'stand' => route('module.ekkon.task.stand', ['group' => $group, 'name' => $name, 'seit' => $seit->toIso8601String()]),
+                'detail' => route('module.ekkon.task.show', ['group' => $group, 'name' => $name]),
+            ]);
+        }
 
         return redirect()
             ->route('module.ekkon.task.show', ['group' => $group, 'name' => $name])
@@ -224,11 +260,20 @@ class TaskController extends Controller
         // Länger 'running' als die Sperre gilt: Prozess gestorben – nicht endlos warten.
         $verwaist = $run?->status === 'running' && $run->started_at->lt(now()->subSeconds($task->lockSeconds()));
 
+        $fertig = $run !== null && ($run->status !== 'running' || $verwaist);
+
         return response()->json([
             'id' => $run?->id,
             'status' => $verwaist ? 'abgebrochen' : $run?->status,
-            'fertig' => $run !== null && ($run->status !== 'running' || $verwaist),
-            'sekunden' => $run ? (int) $run->started_at->diffInSeconds(now()) : null,
+            'fertig' => $fertig,
+            'sekunden' => $run ? (int) $run->started_at->diffInSeconds($fertig && $run->finished_at ? $run->finished_at : now()) : null,
+            // Ergebnis gleich mitliefern: das Modal der Übersicht zeigt es ohne weiteren Aufruf.
+            'ergebnis' => $fertig ? [
+                'dauer' => TaskRun::seconds($run->duration_ms),
+                'messages' => $run->messages ?? [],
+                'output' => $run->output,
+                'debug' => $run->debug,
+            ] : null,
         ]);
     }
 

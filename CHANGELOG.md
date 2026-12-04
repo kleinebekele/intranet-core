@@ -7,6 +7,12 @@ Datumsangaben nach ISO (JJJJ-MM-TT). Module (z. B. `do1emu/module-news`,
 
 ## [Unveröffentlicht]
 
+## [1.3.0] – 2026-12-04
+
+### Hinzugefügt
+- **Ekkon-Aufgaben live:** Die Übersicht fragt alle 5 s einen leichten Puls ab (`module.ekkon.puls`: höchste Lauf-ID + laufende Tasks) und lädt Zähler und Tabelle nur bei Änderung neu. Laufende Tasks sind grün hinterlegt, das Läufer-Symbol rennt, „läuft N s" zählt mit.
+- **Manueller Lauf im Fenster:** „Jetzt ausführen" auf der Übersicht bleibt auf der Seite und zeigt Verlauf und Ergebnis (Meldungen, JSON, Debug) in einem Modal. `task.run` antwortet bei `Accept: application/json` mit den Abfrage-Adressen, `task.stand` liefert das Ergebnis des fertigen Laufs gleich mit.
+
 ## [1.2.0] – 2026-12-04
 
 ### Geändert

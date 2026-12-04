@@ -53,17 +53,111 @@
         ];
     @endphp
 
-    <div class="py-6"
-         x-data="{
+    <style>
+        /* Laufender Task: das Männchen rennt. */
+        @keyframes ekkon-renn {
+            0%, 100% { transform: translateX(-2px) rotate(-8deg); }
+            50% { transform: translateX(2px) rotate(8deg); }
+        }
+        .ekkon-renn { color: var(--color-emerald-500, #10b981) !important; display: inline-block; animation: ekkon-renn .45s ease-in-out infinite; }
+        .ekkon-laeuft-zeile { background-color: rgb(16 185 129 / .10); }
+    </style>
+    <script>
+        // Übersicht live: alle 5 s ein leichter Puls (höchste Lauf-ID + laufende Tasks).
+        // Ändert sich etwas, holt die Seite sich selbst neu und tauscht Zähler + Tabelle aus.
+        // Filter, Suche und auf-/zugeklappte Module bleiben dabei erhalten.
+        window.ekkonAufgaben = (stand, laufend, pulsUrl) => ({
             suche: '',
             filter: (() => { try { return localStorage.getItem('ekkon-tasks-filter') || 'alle'; } catch (e) { return 'alle'; } })(),
+            stand,
+            laufend,
+            jetzt: Math.floor(Date.now() / 1000),
+            lauf: null,
+            init() {
+                this.$watch('filter', f => { try { localStorage.setItem('ekkon-tasks-filter', f); } catch (e) {} });
+                setInterval(() => { this.jetzt = Math.floor(Date.now() / 1000); }, 1000);
+                const puls = async () => {
+                    if (! document.hidden) {
+                        try {
+                            const r = await fetch(pulsUrl, { headers: { 'Accept': 'application/json' } });
+                            if (r.ok) {
+                                const p = await r.json();
+                                const vorher = Object.keys(this.laufend).sort().join('|');
+                                this.laufend = p.laufend;
+                                if (p.stand !== this.stand || vorher !== Object.keys(p.laufend).sort().join('|')) {
+                                    this.stand = p.stand;
+                                    await this.neuLaden();
+                                }
+                            }
+                        } catch (e) { /* nächster Versuch */ }
+                    }
+                    setTimeout(puls, 5000);
+                };
+                setTimeout(puls, 5000);
+            },
+            async neuLaden() {
+                const r = await fetch(window.location.href, { headers: { 'Accept': 'text/html' } });
+                if (! r.ok) return;
+                const neu = new DOMParser().parseFromString(await r.text(), 'text/html');
+                for (const id of ['ekkon-zaehler', 'ekkon-module']) {
+                    const alt = document.getElementById(id), frisch = neu.getElementById(id);
+                    if (alt && frisch) alt.replaceWith(frisch);
+                }
+            },
             passt(key, zustand) {
                 if (this.filter !== 'alle' && zustand !== this.filter) return false;
                 const s = this.suche.trim().toLowerCase();
                 return s === '' || key.toLowerCase().includes(s);
             },
-         }"
-         x-init="$watch('filter', f => { try { localStorage.setItem('ekkon-tasks-filter', f); } catch (e) {} })">
+            laeuftSeit(key) {
+                return this.laufend[key] ? Math.max(0, this.jetzt - this.laufend[key]) : null;
+            },
+            // „Jetzt ausführen": Lauf starten und im Modal verfolgen.
+            async starten(form, key) {
+                this.lauf = { key, status: 'startet', sekunden: 0, ergebnis: null, detail: null, fehler: null };
+                try {
+                    const r = await fetch(form.action, {
+                        method: 'POST',
+                        body: new FormData(form),
+                        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    });
+                    if (! r.ok) throw new Error('HTTP ' + r.status);
+                    const j = await r.json();
+                    this.lauf.detail = j.detail;
+                    this.verfolgen(j.stand, key, 0);
+                } catch (e) {
+                    this.lauf.status = 'fehler';
+                    this.lauf.fehler = 'Start fehlgeschlagen: ' + e.message;
+                }
+            },
+            async verfolgen(url, key, versuch) {
+                if (! this.lauf || this.lauf.key !== key) return; // Modal geschlossen oder anderer Lauf
+                try {
+                    const s = await (await fetch(url, { headers: { 'Accept': 'application/json' } })).json();
+                    if (s.id !== null) {
+                        this.lauf.status = s.status;
+                        this.lauf.sekunden = s.sekunden;
+                    } else if (versuch > 20) {
+                        this.lauf.status = 'fehler';
+                        this.lauf.fehler = 'Nach 30 s ist kein Lauf aufgetaucht.';
+                        return;
+                    }
+                    if (s.fertig) {
+                        this.lauf.ergebnis = s.ergebnis;
+                        return;
+                    }
+                } catch (e) { /* nächster Versuch */ }
+                setTimeout(() => this.verfolgen(url, key, versuch + 1), 1500);
+            },
+            json(wert) {
+                return JSON.stringify(wert, null, 2);
+            },
+        });
+    </script>
+
+    <div class="py-6"
+         x-data="ekkonAufgaben(@js($stand), @js((object) $laufend), @js(route('module.ekkon.puls')))"
+         @keydown.escape.window="lauf = null">
         <div class="w-full mx-auto sm:px-6 lg:px-8 space-y-4">
             @unless (config('ekkon.tasks_enabled'))
                 <div class="rounded-lg bg-yellow-100 text-yellow-800 px-4 py-3 text-sm font-medium">
@@ -130,6 +224,7 @@
 
             {{-- Leiste: Lage auf einen Blick + Filter --}}
             <section class="bg-white shadow-sm sm:rounded-lg px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+                <div id="ekkon-zaehler" class="flex flex-wrap items-center gap-x-4 gap-y-2">
                 @foreach (['alle' => 'Alle', 'fehler' => 'Fehler', 'pausiert' => 'Pausiert', 'ok' => 'OK', 'nie' => 'Nie gelaufen'] as $f => $label)
                     @php
                         $anzahlF = $f === 'alle' ? count($zustaende) : $zaehler[$f];
@@ -146,6 +241,7 @@
                         </button>
                     @endif
                 @endforeach
+                </div>
 
                 <input type="search" x-model="suche" placeholder="Task suchen …"
                        class="rounded-md border-gray-300 text-sm py-1 w-56">
@@ -174,7 +270,7 @@
             </section>
 
             {{-- Module nebeneinander, jede Task eine Zeile --}}
-            <div class="columns-1 2xl:columns-2 gap-4">
+            <div id="ekkon-module" class="columns-1 2xl:columns-2 gap-4">
             @forelse ($module as $modul)
                 @php
                     $modulKeys = [];
@@ -250,7 +346,7 @@
                                                 $naechster = $zeit($task->nextRunDate());
                                             }
                                         @endphp
-                                        <tr x-show="passt(@js($key), @js($z))"
+                                        <tr x-show="passt(@js($key), @js($z))" :class="laufend[@js($key)] && 'ekkon-laeuft-zeile'"
                                             class="group border-t border-gray-100 hover:bg-gray-50
                                                    @if ($z === 'fehler') bg-red-50 @elseif ($paused) text-gray-400 @endif">
                                             <td class="pl-4 pr-1 py-1">
@@ -269,7 +365,9 @@
                                             </td>
                                             <td class="py-1 pr-3 text-right whitespace-nowrap tabular-nums {{ $z === 'fehler' ? 'text-red-700 font-semibold' : '' }}"
                                                 title="{{ $stat?->last_run ? \Illuminate\Support\Carbon::parse($stat->last_run)->format('d.m.Y H:i:s') : '' }}">
-                                                {{ $zeit($stat?->last_run) }}
+                                                <span x-show="laufend[@js($key)]" class="font-semibold" style="color: var(--color-emerald-600, #059669)"
+                                                      x-text="'läuft ' + laeuftSeit(@js($key)) + ' s'"></span>
+                                                <span x-show="! laufend[@js($key)]">{{ $zeit($stat?->last_run) }}</span>
                                             </td>
                                             <td class="py-1 pr-3 text-right whitespace-nowrap tabular-nums">{{ $naechster }}</td>
                                             <td class="py-1 pr-3 text-right whitespace-nowrap tabular-nums">
@@ -293,11 +391,12 @@
                                             </td>
                                             <td class="py-0.5 pr-3">
                                                 <div class="flex justify-end gap-1">
-                                                    <form method="POST" action="{{ route('module.ekkon.task.run', [$group, $name]) }}">
+                                                    <form method="POST" action="{{ route('module.ekkon.task.run', [$group, $name]) }}"
+                                                          @submit.prevent="starten($el, @js($key))">
                                                         @csrf
-                                                        <button type="submit" title="jetzt ausführen"
+                                                        <button type="submit" :title="laufend[@js($key)] ? 'läuft gerade – ein zweiter Start wird übersprungen' : 'jetzt ausführen'"
                                                                 class="rounded px-1.5 text-base leading-6 text-gray-400 group-hover:text-indigo-600 hover:bg-indigo-600 hover:!text-white">
-                                                            <i class='bx bx-run'></i>
+                                                            <i class='bx bx-run' :class="laufend[@js($key)] && 'ekkon-renn'"></i>
                                                         </button>
                                                     </form>
                                                     <form method="POST" action="{{ route('module.ekkon.task.toggle', [$group, $name]) }}">
@@ -323,6 +422,62 @@
                 </div>
             @endforelse
             </div>
+        </div>
+
+        {{-- Manueller Lauf: Verlauf und Ergebnis, ohne die Übersicht zu verlassen --}}
+        <div x-show="lauf" x-cloak class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-gray-900/60 p-4 sm:p-10"
+             @click.self="lauf = null">
+            <template x-if="lauf">
+                <div class="w-full max-w-3xl rounded-lg bg-white shadow-xl">
+                    <div class="flex items-center gap-3 border-b border-gray-100 px-5 py-3">
+                        <i class='bx bx-run text-2xl' :class="lauf.ergebnis || lauf.fehler ? 'text-gray-400' : 'ekkon-renn'"></i>
+                        <h3 class="font-semibold text-gray-800" x-text="lauf.key"></h3>
+                        <span class="rounded px-2 py-0.5 text-xs font-semibold"
+                              :class="{
+                                  'bg-green-100 text-green-800': lauf.status === 'ok',
+                                  'bg-red-100 text-red-800': ['error', 'fehler', 'abgebrochen'].includes(lauf.status),
+                                  'bg-amber-100 text-amber-900': lauf.status === 'skipped',
+                                  'bg-indigo-100 text-indigo-800': ['startet', 'running'].includes(lauf.status),
+                              }"
+                              x-text="({ startet: 'startet …', running: 'läuft', ok: 'ok', error: 'Fehler', skipped: 'übersprungen', abgebrochen: 'abgebrochen', fehler: 'Fehler' })[lauf.status] ?? lauf.status"></span>
+                        <span class="text-sm text-gray-500 tabular-nums"
+                              x-text="lauf.ergebnis ? lauf.ergebnis.dauer + ' s' : (lauf.sekunden ? lauf.sekunden + ' s' : '')"></span>
+                        <button type="button" class="ml-auto rounded p-1 text-xl text-gray-400 hover:bg-gray-100 hover:text-gray-700" @click="lauf = null" title="schließen">
+                            <i class='bx bx-x'></i>
+                        </button>
+                    </div>
+
+                    <div class="space-y-3 px-5 py-4 text-sm">
+                        <p x-show="lauf.fehler" class="text-red-700" x-text="lauf.fehler"></p>
+                        <p x-show="! lauf.ergebnis && ! lauf.fehler" class="text-gray-500">
+                            Der Lauf arbeitet im Hintergrund. Das Fenster darf auch geschlossen werden – der Lauf geht weiter.
+                        </p>
+
+                        <template x-if="lauf.ergebnis">
+                            <div class="space-y-3">
+                                <ul x-show="lauf.ergebnis.messages.length" class="space-y-1 text-gray-800">
+                                    <template x-for="m in lauf.ergebnis.messages">
+                                        <li x-text="m"></li>
+                                    </template>
+                                </ul>
+                                <details open>
+                                    <summary class="cursor-pointer font-medium text-indigo-700">Ergebnis (JSON)</summary>
+                                    <pre class="mt-1 max-h-96 overflow-auto rounded bg-gray-50 p-3 text-xs" x-text="json(lauf.ergebnis.output)"></pre>
+                                </details>
+                                <details x-show="lauf.ergebnis.debug">
+                                    <summary class="cursor-pointer font-medium text-indigo-700">Debug</summary>
+                                    <pre class="mt-1 max-h-96 overflow-auto rounded bg-gray-900 p-3 text-xs text-green-200" x-text="json(lauf.ergebnis.debug)"></pre>
+                                </details>
+                            </div>
+                        </template>
+                    </div>
+
+                    <div class="flex justify-end gap-2 border-t border-gray-100 px-5 py-3">
+                        <a x-show="lauf.detail" :href="lauf.detail" class="rounded-md border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50">Detailseite</a>
+                        <button type="button" class="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-indigo-500" @click="lauf = null">Schließen</button>
+                    </div>
+                </div>
+            </template>
         </div>
     </div>
 </x-app-layout>

@@ -64,10 +64,19 @@ Lauf-Historie.
 
 ## Jetzt ausführen
 
-Das Läufer-Symbol rechts in der Zeile (**jetzt ausführen**) startet die Aufgabe sofort von Hand. Die Seite wartet, bis der
-Lauf fertig ist, und zeigt danach auf der Detailseite das **Ergebnis des manuellen Laufs**.
-Bei langen Aufgaben kann das dauern – bitte nicht mehrfach klicken; ein zweiter Start während
-eines laufenden wird ohnehin übersprungen.
+Das Läufer-Symbol rechts in der Zeile (**jetzt ausführen**) startet die Aufgabe sofort von Hand.
+Ein Fenster zeigt, wie lange der Lauf schon arbeitet, und danach sein **Ergebnis** (Meldungen,
+Ergebnis als JSON, Debug); „Detailseite" führt zur ganzen Historie. Das Fenster darf jederzeit
+geschlossen werden – der Lauf geht im Hintergrund weiter. Ein zweiter Start während eines
+laufenden wird übersprungen.
+
+## Live-Ansicht
+
+Die Seite aktualisiert sich von selbst: Alle paar Sekunden fragt sie nach, ob ein Lauf begonnen
+oder geendet hat, und lädt dann Zähler und Tabelle neu – Filter, Suche und auf- oder zugeklappte
+Module bleiben dabei erhalten. Eine Aufgabe, die gerade läuft, ist grün hinterlegt, ihr
+Läufer-Symbol rennt, und statt der letzten Laufzeit steht dort „läuft 12 s". Im Hintergrund-Tab
+ruht die Abfrage.
 
 „Jetzt ausführen" funktioniert auch bei pausierten Aufgaben. Es ist also der richtige Weg, eine
 Aufgabe nach einer Änderung einmal gezielt zu prüfen, ohne den Zeitplan wieder einzuschalten.
