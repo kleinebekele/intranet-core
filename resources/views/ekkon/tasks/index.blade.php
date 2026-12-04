@@ -370,10 +370,7 @@
                             $zeilen[] = ['key' => $k, 'task' => $t, 'naechsterAm' => $naechsterAm];
                         }
                     }
-                    // Ein laufender Task ist „jetzt" dran und steht deshalb ganz oben (der am längsten laufende zuerst).
                     $rang = fn ($z) => [
-                        ! isset($laufend[$z['key']]),
-                        $laufend[$z['key']] ?? 0,
                         $z['naechsterAm'] === null,
                         $z['naechsterAm']?->getTimestamp() ?? 0,
                         $z['key'],

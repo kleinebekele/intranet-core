@@ -7,6 +7,11 @@ Datumsangaben nach ISO (JJJJ-MM-TT). Module (z. B. `do1emu/module-news`,
 
 ## [Unveröffentlicht]
 
+## [1.4.2] – 2026-12-04
+
+### Geändert
+- Ekkon-Übersicht: laufende Tasks werden nicht mehr vorgezogen – es zählt allein der nächste Lauf.
+
 ## [1.4.1] – 2026-12-04
 
 ### Geändert
