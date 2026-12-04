@@ -125,7 +125,13 @@ class TaskController extends Controller
     {
         $laufend = [];
         // Ältere 'running'-Zeilen sind verwaiste Prozesse (TaskRunner räumt sie beim nächsten Lauf ab).
-        foreach (TaskRun::query()->where('status', 'running')->where('started_at', '>=', now()->subHours(6))
+        // Dazu alles, was in den letzten 8 s gestartet ist, auch wenn es schon fertig ist: Die
+        // meisten Läufe dauern unter einer Sekunde, der 5-s-Puls sähe sie sonst nie (Emanuel: „es
+        // sollte einfach angezeigt werden, dass alle laufen").
+        foreach (TaskRun::query()
+            ->where(fn ($q) => $q
+                ->where(fn ($l) => $l->where('status', 'running')->where('started_at', '>=', now()->subHours(6)))
+                ->orWhere(fn ($f) => $f->where('status', '<>', 'skipped')->where('started_at', '>=', now()->subSeconds(8))))
             ->get(['task_key', 'started_at']) as $run) {
             $laufend[$run->task_key] = max($laufend[$run->task_key] ?? 0, $run->started_at->getTimestamp());
         }

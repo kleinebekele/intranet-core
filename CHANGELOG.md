@@ -7,6 +7,11 @@ Datumsangaben nach ISO (JJJJ-MM-TT). Module (z. B. `do1emu/module-news`,
 
 ## [Unveröffentlicht]
 
+## [1.4.3] – 2026-12-04
+
+### Geändert
+- Ekkon-Übersicht: Als „läuft" gilt auch, was in den letzten 8 s gestartet ist – so zeigt der 5-s-Puls alle Tasks einer Minute als laufend, auch die, die nach einer Sekunde schon fertig sind.
+
 ## [1.4.2] – 2026-12-04
 
 ### Geändert
