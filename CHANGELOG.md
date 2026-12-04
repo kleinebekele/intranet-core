@@ -7,6 +7,16 @@ Datumsangaben nach ISO (JJJJ-MM-TT). Module (z. B. `do1emu/module-news`,
 
 ## [Unveröffentlicht]
 
+## [1.4.0] – 2026-12-04
+
+### Geändert
+- **Ekkon: Detailseite durch Fenster ersetzt.** Neue Spalten in der Übersicht: Warnungen (Fehler in den letzten 10 Läufen, Zahl + Farbe), Einstellungen (Zahnrad) und Logs (Liste); beide öffnen ein Fenster, das seinen Inhalt per AJAX lädt (`task.einstellungen.teil`, `task.logs`; Blättern und „alle Läufe" laden im Fenster nach, Skripte eingebetteter Fachmodul-Einstellungen laufen mit). `task.show` bleibt als Adresse und leitet auf `?task=…&ansicht=einstellungen|logs` um, das Fenster öffnet sich dann von selbst – Links und Rückleitungen der Fachmodule funktionieren weiter.
+- **Sortierung nach nächstem Lauf** je Karte (pausierte am Ende), ohne Kategorie-Zwischenüberschriften; beim Live-Update gleiten Zeilen an ihren neuen Platz (FLIP-Animation).
+- Filterknopf **Warnungen** in der Zählerleiste.
+
+### Entfernt
+- Selbsttests `Demo/Ping` und `Mssql/Ping`.
+
 ## [1.3.0] – 2026-12-04
 
 ### Hinzugefügt

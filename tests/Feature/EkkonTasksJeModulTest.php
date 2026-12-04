@@ -109,9 +109,15 @@ class EkkonTasksJeModulTest extends TestCase
             ->assertOk()
             ->assertSeeInOrder(['System', 'Probemodul', 'Modul deaktiviert', 'Probe/Altlast']);
 
+        // Die alte Detailseite leitet auf die Übersicht mit offenem Fenster um.
         $this->get(route('module.ekkon.task.show', ['Probe', 'Altlast']))
+            ->assertRedirect(route('module.ekkon.index', ['task' => 'Probe/Altlast', 'ansicht' => 'logs']));
+
+        $this->get(route('module.ekkon.task.einstellungen.teil', ['Probe', 'Altlast']))
             ->assertOk()
             ->assertSee('Das Modul „Probemodul" ist deaktiviert.', false);
+
+        $this->get(route('module.ekkon.task.logs', ['Probe', 'Altlast']))->assertOk()->assertSee('Lauf-Historie');
 
         $this->get(route('module.ekkon.notifications.index'))->assertOk();
     }

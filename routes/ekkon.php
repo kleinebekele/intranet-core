@@ -19,6 +19,8 @@ Route::middleware(['web', 'auth'])
             Route::get('/task/{group}/{name}', [TaskController::class, 'show'])->name('task.show');
             Route::post('/task/{group}/{name}/run', [TaskController::class, 'run'])->name('task.run');
             Route::get('/task/{group}/{name}/stand', [TaskController::class, 'stand'])->name('task.stand');
+            Route::get('/task/{group}/{name}/einstellungen', [TaskController::class, 'teilEinstellungen'])->name('task.einstellungen.teil');
+            Route::get('/task/{group}/{name}/logs', [TaskController::class, 'teilLogs'])->name('task.logs');
             Route::post('/task/{group}/{name}/toggle', [TaskController::class, 'toggle'])->name('task.toggle');
             Route::post('/task/{group}/{name}/einstellungen', [TaskController::class, 'einstellungen'])->name('task.einstellungen');
 

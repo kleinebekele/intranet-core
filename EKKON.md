@@ -147,10 +147,9 @@ MSSQL_DB_PASSWORD=…
 MSSQL_ODBC_DSN="Driver={ODBC Driver 18 for SQL Server};Server=host,1433;Database=meinedb;TrustServerCertificate=yes"
 ```
 
-Welcher Treiber vorhanden ist und ob die Verbindung steht, beantwortet die
-mitgelieferte Aufgabe **`Mssql/Ping`**: Sie meldet fehlende Zugangsdaten und
-fehlende Erweiterungen im Klartext, statt einen PDO-Fehler zu werfen, den niemand
-deuten kann.
+Welche PDO-Treiber vorhanden sind, zeigt `php -r 'print_r(PDO::getAvailableDrivers());'`
+(mit dem PHP des Webservers). Die früheren Selbsttests `Demo/Ping` und `Mssql/Ping` gibt es seit
+Core 1.4 nicht mehr.
 
 ## Benachrichtigungen
 

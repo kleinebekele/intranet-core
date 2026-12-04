@@ -8,7 +8,7 @@ use App\Ekkon\Support\TaskRunner;
 
 class RunTaskCommand extends Command
 {
-    protected $signature = 'ekkon:task {key? : Task-Key, z. B. Demo/Ping} {--trigger=scheduled}';
+    protected $signature = 'ekkon:task {key? : Task-Key, z. B. Notifications/SendNotifications} {--trigger=scheduled}';
 
     protected $description = 'Führt einen Ekkon-Task aus (ohne Key: alle Tasks auflisten)';
 

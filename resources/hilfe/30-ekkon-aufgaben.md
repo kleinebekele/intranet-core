@@ -17,14 +17,15 @@ Modulverwaltung eingestellt ist.
 Aufgaben werden nicht hier angelegt, sondern von den Modulen mitgebracht. Ein Modul, das etwas
 regelmäßig tun muss, liefert seine Aufgaben gleich mit – samt Zeitplan und Beschreibung. Die
 Gruppe **System** gehört dem Intranet selbst; darin stehen unter anderem der Versand der
-Benachrichtigungen und zwei Selbsttests (`Demo/Ping`, `Mssql/Ping`).
+Benachrichtigungen und das Lebenszeichen des Wächters.
 
 Jede Aufgabe hat einen Namen der Form **Gruppe/Name**. Unter diesem Namen stehen ihre
 Lauf-Historie, ihre Einstellungen und ihr Pause-Schalter.
 
 ## Aufbau der Seite
 
-Ganz oben steht eine Leiste mit Zählern: **Alle**, **Fehler**, **Pausiert**, **OK** und **Nie
+Ganz oben steht eine Leiste mit Zählern: **Alle**, **Fehler** (letzter Lauf gescheitert),
+**Warnungen** (mindestens ein Fehler in den letzten 10 Läufen), **Pausiert**, **OK** und **Nie
 gelaufen**. Ein Klick auf einen Zähler zeigt nur diese Aufgaben (noch ein Klick hebt den Filter
 auf); die Wahl bleibt beim nächsten Besuch erhalten. Daneben sucht das Feld *Task suchen* im
 Namen. Rechts zeigt ein grüner Punkt mit **Cron 60/60**, dass der Scheduler in der letzten Stunde
@@ -50,13 +51,17 @@ Jede Zeile zeigt:
 - **⌀-Dauer** – mittlere Laufzeit in Sekunden (mit der Maus: kürzeste und längste). Die Farbe
   reicht von Türkis (sehr schnell) über Grün, Gelb und Orange bis Rot und Schwarz (sehr langsam).
 
-Ein Klick auf den Namen öffnet die Detailseite mit Beschreibung, Einstellungen und
-Lauf-Historie.
+Rechts folgen Symbole: **Warndreieck** mit Zahl (so viele der letzten 10 Läufe sind gescheitert),
+**Zahnrad** (Einstellungen) und **Liste** (Logs) – beide öffnen ein Fenster über der Übersicht,
+siehe Anleitung „Einstellungen und Logs einer Aufgabe". Ein Klick auf den Namen öffnet die Logs.
+
+Innerhalb jeder Karte sind die Aufgaben nach dem **nächsten Lauf** sortiert: was als Nächstes
+dran ist, steht oben, pausierte stehen am Ende. Ändert sich die Reihenfolge, gleiten die Zeilen
+sichtbar an ihren neuen Platz.
 
 ## Farben
 
-- **Rote Zeile** – der letzte Lauf ist gescheitert. Die Fehlermeldung steht in der Lauf-Historie
-  auf der Detailseite.
+- **Rote Zeile** – der letzte Lauf ist gescheitert. Die Fehlermeldung steht in den Logs.
 - **Blasse Zeile mit bernsteinfarbenem Punkt** – die Aufgabe läuft nicht nach Zeitplan.
   Pausierte Aufgaben stehen am Ende ihrer Kategorie, damit auf einen Blick klar ist, was
   arbeitet und was ruht. Pausiert schlägt Fehler: Eine ruhende Aufgabe wird nicht rot gezeigt,
@@ -66,7 +71,7 @@ Lauf-Historie.
 
 Das Läufer-Symbol rechts in der Zeile (**jetzt ausführen**) startet die Aufgabe sofort von Hand.
 Ein Fenster zeigt, wie lange der Lauf schon arbeitet, und danach sein **Ergebnis** (Meldungen,
-Ergebnis als JSON, Debug); „Detailseite" führt zur ganzen Historie. Das Fenster darf jederzeit
+Ergebnis als JSON, Debug); „Logs" führt zur ganzen Historie. Das Fenster darf jederzeit
 geschlossen werden – der Lauf geht im Hintergrund weiter. Ein zweiter Start während eines
 laufenden wird übersprungen.
 
@@ -87,8 +92,8 @@ Das Symbol daneben schaltet die **geplanten Läufe** aus (⏸) und wieder ein (�
 Einstellungen und Historie bleiben beim Pausieren erhalten.
 
 Aufgaben können auch **von selbst** pausiert werden: Läuft eine Aufgabe ungewöhnlich lange,
-hält das System sie an und schickt eine Benachrichtigung. Mehr dazu in der Anleitung zur
-Detailseite. Wieder einschalten sollten Sie sie erst, wenn die Ursache klar ist.
+hält das System sie an und schickt eine Benachrichtigung. Mehr dazu in der Anleitung
+„Einstellungen und Logs einer Aufgabe". Wieder einschalten sollten Sie sie erst, wenn die Ursache klar ist.
 
 ## Aufgaben eines ausgeschalteten Moduls
 

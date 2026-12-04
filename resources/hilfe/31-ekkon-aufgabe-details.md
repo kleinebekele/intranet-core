@@ -1,16 +1,21 @@
 ---
-titel: Ekkon – eine Aufgabe im Detail
+titel: Ekkon – Einstellungen und Logs einer Aufgabe
 route: module.ekkon.task.show
 kategorie: Automatisierung
 position: 31
 rollen: admin
 ---
 
-Die Detailseite einer Aufgabe zeigt, was sie tut, wann sie läuft, wie sie eingestellt ist und
-was bei den letzten Läufen passiert ist. Sie erreichen sie über den Namen der Aufgabe in der
-Übersicht; zurück geht es mit **← alle Aufgaben**.
+Was eine Aufgabe tut, wie sie eingestellt ist und was bei den letzten Läufen passiert ist, öffnet
+sich als **Fenster über der Übersicht** – eine eigene Detailseite gibt es nicht mehr. In jeder Zeile
+der Übersicht stehen dafür zwei Symbole: das **Zahnrad** (Einstellungen) und die **Liste** (Logs).
+Ein Klick auf den Namen der Aufgabe öffnet ebenfalls die Logs. Oben rechts im Fenster wechselt
+ein Symbol zwischen beiden Ansichten; **Esc** oder ein Klick daneben schließt es.
 
-## Beschreibung, Zeitplan, nächster Lauf
+Davor steht gegebenenfalls ein **Warndreieck** mit einer Zahl: So viele der letzten 10 Läufe sind
+gescheitert (gelb, ab 5 rot). Ein Klick darauf öffnet die Logs.
+
+## Fenster „Einstellungen": Beschreibung, Zeitplan, nächster Lauf
 
 - **Beschreibung** – was die Aufgabe tut, vom Modul mitgeliefert.
 - **Zeitplan** – im üblichen Cron-Format mit fünf Feldern: Minute, Stunde, Tag, Monat,
@@ -20,9 +25,8 @@ was bei den letzten Läufen passiert ist. Sie erreichen sie über den Namen der 
   fest. Der Zeitplan ist dann nur der Takt, in dem nachgesehen wird, ob es so weit ist.
 - **Nächster Lauf** – der nächste geplante Termin, bei pausierten Aufgaben *pausiert*.
 
-Darunter die Knöpfe **jetzt ausführen** und **⏸ geplante Läufe pausieren** bzw.
-**▶ geplante Läufe aktivieren**. Pausiert ist immer nur der Zeitplan; von Hand startet die
-Aufgabe weiterhin.
+Daneben der Knopf **⏸ pausieren** bzw. **▶ aktivieren** für die geplanten Läufe. Pausiert ist
+immer nur der Zeitplan; von Hand startet die Aufgabe weiterhin (Läufer-Symbol in der Übersicht).
 
 Zwei Hinweisbalken können oben erscheinen: *Diese Aufgabe ist pausiert* und *Das Modul … ist
 deaktiviert*. Im zweiten Fall läuft die Aufgabe überhaupt nicht, auch nicht von Hand –
@@ -30,8 +34,7 @@ eingeschaltet wird das Modul unter **Verwaltung → Module**.
 
 ## Einstellungen
 
-Manche Aufgaben bieten eine Karte **Einstellungen** an (auf breiten Bildschirmen neben den
-Stammdaten, sonst darunter). Welche Felder es gibt, bestimmt
+Manche Aufgaben bieten darunter **Einstellungen** an. Welche Felder es gibt, bestimmt
 die Aufgabe selbst: Häkchen, Text- und Zahlenfelder, Auswahllisten, bei Bedarf auch eine eigene
 Bedienung des Moduls unter dem Formular. Die kleine Erklärung unter einem Feld stammt ebenfalls
 vom Modul.
@@ -48,7 +51,7 @@ aber nichts. Das ist der sichere Weg, eine neue Aufgabe erst zu beobachten und s
 schalten, wenn die Berichte in der Historie stimmen. Was genau „Probelauf" bei einer Aufgabe
 bedeutet, steht in der Erklärung unter dem Häkchen.
 
-## Die Lauf-Historie lesen
+## Fenster „Logs": die Lauf-Historie lesen
 
 Jeder Lauf ist eine Zeile mit Nummer, Startzeit, Dauer in Sekunden und Nachricht. Von Hand
 gestartete Läufe tragen den Zusatz *(manuell)*. Die Zeilen sind nach der Dauer eingefärbt, mit
@@ -66,7 +69,7 @@ Zeilen. Mit **alle Läufe zeigen** (dahinter die Zahl der stillen Läufe) sehen 
 ## Fehler und übersprungene Läufe
 
 - **Fehler:** – der Lauf ist gescheitert, dahinter die Fehlermeldung. Die Übersicht färbt die
-  Kachel rot, solange der letzte Lauf gescheitert ist. Der nächste geplante Lauf versucht es
+  Zeile rot, solange der letzte Lauf gescheitert ist. Der nächste geplante Lauf versucht es
   trotzdem wieder; ein einzelner Fehler (etwa ein kurz nicht erreichbares Fremdsystem) erledigt
   sich oft von selbst. Wiederholt er sich, gibt die Meldung meist den entscheidenden Hinweis.
 - **grau, Dauer „–"** – der Lauf wurde übersprungen. Der Grund steht in der Nachricht:

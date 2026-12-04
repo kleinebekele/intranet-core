@@ -26,8 +26,8 @@ class TaskController extends Controller
     ) {
     }
 
-    /** Dashboard: alle Tasks als Kacheln, gruppiert nach Kategorie. */
-    public function index(): View
+    /** Übersicht: alle Tasks als Zeilen, gruppiert nach Modul und Kategorie. */
+    public function index(Request $request): View
     {
         $stats = TaskRun::query()
             ->select('task_key')
@@ -78,7 +78,35 @@ class TaskController extends Controller
             'kollisionen' => $this->registry->kollisionen(),
             ...$this->cronTakt(),
             ...$this->pulsDaten(),
+            'warnungen' => $this->fehlerInLetztenLaeufen(),
+            // ?task=…&ansicht=einstellungen|logs öffnet gleich das Fenster (Ziel der alten Detailseite).
+            'oeffnen' => $request->filled('task') && $this->registry->find((string) $request->query('task'))
+                ? ['key' => (string) $request->query('task'), 'ansicht' => $request->query('ansicht') === 'logs' ? 'logs' : 'einstellungen']
+                : null,
         ]);
+    }
+
+    /**
+     * Fehler unter den letzten 10 abgeschlossenen Läufen je Task (Warnspalte der Übersicht).
+     * Der letzte Lauf allein (rote Zeile) verschweigt einen Task, der immer wieder mal scheitert.
+     *
+     * @return array<string, int> Task-Key => Anzahl Fehler (nur Tasks mit mindestens einem)
+     */
+    private function fehlerInLetztenLaeufen(): array
+    {
+        $letzte = TaskRun::query()
+            ->select('task_key', 'status')
+            ->selectRaw('row_number() over (partition by task_key order by id desc) as nr')
+            ->whereNotIn('status', ['running', 'skipped']);
+
+        return DB::query()->fromSub($letzte, 'l')
+            ->where('nr', '<=', 10)
+            ->where('status', 'error')
+            ->groupBy('task_key')
+            ->selectRaw('task_key, count(*) as fehler')
+            ->pluck('fehler', 'task_key')
+            ->map(fn ($n) => (int) $n)
+            ->all();
     }
 
     /**
@@ -163,8 +191,41 @@ class TaskController extends Controller
         return $categories;
     }
 
-    /** Detail: Beschreibung, Zeitplan, Lauf-Historie. */
-    public function show(string $group, string $name, Request $request): View
+    /**
+     * Die frühere Detailseite: Einstellungen und Logs öffnen sich seit Core 1.4 als Fenster
+     * auf der Übersicht. Die Adresse bleibt, weil Fachmodule darauf verlinken bzw. nach dem
+     * Speichern eigener Einstellungen hierher zurückleiten – sie öffnet die Übersicht mit
+     * dem passenden Fenster. reflash(): eine Meldung des Fachmoduls überlebt die Umleitung.
+     */
+    public function show(string $group, string $name, Request $request): RedirectResponse
+    {
+        $task = $this->findOrAbort($group, $name);
+        $request->session()->reflash();
+
+        $ansicht = $request->has('lauf') || $request->has('alle') || ! $task->einstellungen ? 'logs' : 'einstellungen';
+
+        return redirect()->route('module.ekkon.index', ['task' => $task->key(), 'ansicht' => $ansicht]);
+    }
+
+    /** Fenster „Einstellungen": Stammdaten, Pause-Hinweis und die Einstellungsmaske des Tasks. */
+    public function teilEinstellungen(string $group, string $name): View
+    {
+        $task = $this->findOrAbort($group, $name);
+        $modul = $this->registry->modulFuer($task->key());
+
+        return view('ekkon::tasks.teil-einstellungen', [
+            'task' => $task,
+            'modulAktiv' => $this->registry->modulAktiv($task->key()),
+            'modulName' => $modul ? (app(ModuleRegistry::class)->manifest($modul)?->name ?? $modul) : null,
+            'state' => TaskState::firstWhere('task_key', $task->key()),
+            // Nur die abweichenden Werte; für alles andere gilt der Standard
+            // aus der Deklaration (die View fällt selbst darauf zurück).
+            'einstellungen' => $this->gespeicherteEinstellungen($task),
+        ]);
+    }
+
+    /** Fenster „Logs": Lauf-Historie, seitenweise; Blättern lädt im Fenster nach. */
+    public function teilLogs(string $group, string $name, Request $request): View
     {
         $task = $this->findOrAbort($group, $name);
 
@@ -186,28 +247,11 @@ class TaskController extends Controller
 
         $gesamt = TaskRun::query()->where('task_key', $task->key())->count();
 
-        $modul = $this->registry->modulFuer($task->key());
-
-        return view('ekkon::tasks.show', [
+        return view('ekkon::tasks.teil-logs', [
             'task' => $task,
-            'modulAktiv' => $this->registry->modulAktiv($task->key()),
-            'modulName' => $modul ? (app(ModuleRegistry::class)->manifest($modul)?->name ?? $modul) : null,
-            'state' => TaskState::firstWhere('task_key', $task->key()),
             'runs' => $runs,
             'alle' => $alle,
             'stille' => max(0, $gesamt - $runs->total()),
-            // Nach "jetzt ausführen" lädt die Seite mit ?lauf=<id> neu.
-            'highlightRun' => $request->integer('lauf')
-                ? TaskRun::query()->where('task_key', $task->key())->find($request->integer('lauf'))
-                : null,
-            // Läuft gerade ein Lauf (eben gestartet oder noch 'running')? Dann fragt die Seite nach.
-            'laeuftSeit' => session('ekkon_manuell_seit')
-                ?? TaskRun::query()->where('task_key', $task->key())->where('status', 'running')
-                    ->where('started_at', '>=', now()->subSeconds($task->lockSeconds()))
-                    ->latest('id')->value('started_at')?->toIso8601String(),
-            // Nur die abweichenden Werte; für alles andere gilt der Standard
-            // aus der Deklaration (die View fällt selbst darauf zurück).
-            'einstellungen' => $this->gespeicherteEinstellungen($task),
         ]);
     }
 
@@ -236,13 +280,11 @@ class TaskController extends Controller
         if ($request->expectsJson()) {
             return response()->json([
                 'stand' => route('module.ekkon.task.stand', ['group' => $group, 'name' => $name, 'seit' => $seit->toIso8601String()]),
-                'detail' => route('module.ekkon.task.show', ['group' => $group, 'name' => $name]),
+                'logs' => route('module.ekkon.task.logs', ['group' => $group, 'name' => $name]),
             ]);
         }
 
-        return redirect()
-            ->route('module.ekkon.task.show', ['group' => $group, 'name' => $name])
-            ->with('ekkon_manuell_seit', $seit->toIso8601String());
+        return redirect()->route('module.ekkon.index', ['task' => $key, 'ansicht' => 'logs']);
     }
 
     /** AJAX für die Detailseite: jüngster Lauf seit ?seit= (fertig = Status nicht mehr 'running'). */
@@ -339,7 +381,7 @@ class TaskController extends Controller
         }
 
         return redirect()
-            ->route('module.ekkon.task.show', ['group' => $group, 'name' => $name])
+            ->route('module.ekkon.index', ['task' => $task->key(), 'ansicht' => 'einstellungen'])
             ->with('status', 'Einstellungen gespeichert.');
     }
 

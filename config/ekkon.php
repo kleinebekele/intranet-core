@@ -23,8 +23,8 @@ return [
 
     /*
      * Die MSSQL-Quelle. ZWEI WEGE – die installierte PHP-Erweiterung entscheidet,
-     * welcher geht. Welche vorhanden ist, verrät der Task „Mssql/Ping": er listet
-     * die verfügbaren PDO-Treiber mit auf.
+     * welcher geht. Welche vorhanden ist: php -r 'print_r(PDO::getAvailableDrivers());'
+     * (mit dem PHP des Webservers).
      *
      *  a) Nativ (pdo_sqlsrv):
      *       MSSQL_HOST=sql.example.local
