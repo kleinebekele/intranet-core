@@ -7,6 +7,11 @@ Datumsangaben nach ISO (JJJJ-MM-TT). Module (z. B. `do1emu/module-news`,
 
 ## [Unveröffentlicht]
 
+## [1.1.1] – 2026-12-04
+
+### Geändert
+- **deploy.sh: Zusammenfassung am Ende:** Ganz unten steht farbig, welche Core- und Modulversionen sich bewegt haben (grün alt → neu, grau unverändert, gelb entfernt). Bewegt sich nichts, folgt der Hinweis, dass Packagist/VCS hinterherhinken kann.
+
 ## [1.1.0] – 2026-11-29
 
 ### Hinzugefügt

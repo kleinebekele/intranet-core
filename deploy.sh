@@ -35,6 +35,77 @@ IMMER=0
 
 schritt() { echo; echo "==> $*"; }
 
+# --- Zusammenfassung am Ende ----------------------------------------------
+# Damit niemand hochscrollen muss: ganz unten steht farbig, was sich an Core und
+# Modulen bewegt hat. Bleibt eine frisch getaggte Version aus (Packagist/VCS hinkt
+# hinterher), sieht man das hier sofort - dann in ein, zwei Minuten erneut deployen.
+if [ -t 1 ]; then
+    GRUEN=$'\e[1;32m'; GELB=$'\e[1;33m'; GRAU=$'\e[2m'; FETT=$'\e[1m'; AUS=$'\e[0m'
+else
+    GRUEN=''; GELB=''; GRAU=''; FETT=''; AUS=''
+fi
+
+# "do1emu/paket version" je Zeile, aus der composer.lock
+module_staende() {
+    $PHP -r '$l = json_decode((string) @file_get_contents("composer.lock"), true) ?: [];
+        foreach ($l["packages"] ?? [] as $p) {
+            if (str_starts_with($p["name"], "do1emu/")) { echo $p["name"], " ", $p["version"], "\n"; }
+        }' 2>/dev/null | sort || true
+}
+
+kern_version() { git describe --tags --match "v[0-9]*" "$1" 2>/dev/null || git rev-parse --short "$1"; }
+
+zusammenfassung() {
+    local bewegt=0 name kurz alt neu
+    echo
+    echo "${FETT}=================== Was wurde aktualisiert? ===================${AUS}"
+
+    local k_alt k_neu
+    k_alt="$(kern_version "$HEAD_VORHER")"
+    k_neu="$(kern_version HEAD)"
+    if [ "$k_alt" != "$k_neu" ]; then
+        bewegt=1
+        printf '%s  %-34s %s -> %s%s\n' "$GRUEN" "Core" "$k_alt" "$k_neu" "$AUS"
+        git log --oneline --no-decorate "$HEAD_VORHER..HEAD" 2>/dev/null | head -10 \
+            | sed "s/^/${GRAU}      /; s/\$/${AUS}/"
+    else
+        printf '%s  %-34s %s%s\n' "$GRAU" "Core" "$k_neu" "$AUS"
+    fi
+
+    declare -A vorher=()
+    while read -r name alt; do
+        [ -n "$name" ] && vorher[$name]="$alt"
+    done <<< "$MODULE_VORHER"
+
+    while read -r name neu; do
+        [ -z "$name" ] && continue
+        kurz="${name#do1emu/}"; kurz="${kurz#intranet-module-}"; kurz="${kurz#module-}"
+        alt="${vorher[$name]:-}"
+        if [ -z "$alt" ]; then
+            bewegt=1
+            printf '%s  %-34s neu: %s%s\n' "$GRUEN" "$kurz" "$neu" "$AUS"
+        elif [ "$alt" != "$neu" ]; then
+            bewegt=1
+            printf '%s  %-34s %s -> %s%s\n' "$GRUEN" "$kurz" "$alt" "$neu" "$AUS"
+        else
+            printf '%s  %-34s %s%s\n' "$GRAU" "$kurz" "$neu" "$AUS"
+        fi
+        unset "vorher[$name]"
+    done <<< "$(module_staende)"
+
+    for name in "${!vorher[@]}"; do
+        bewegt=1
+        printf '%s  %-34s entfernt (war %s)%s\n' "$GELB" "${name#do1emu/}" "${vorher[$name]}" "$AUS"
+    done
+
+    if [ "$bewegt" = 0 ]; then
+        echo
+        echo "${GELB}  Keine Version hat sich bewegt. Fehlt ein frischer Tag, hinkt Packagist/VCS"
+        echo "  hinterher - in ein, zwei Minuten einfach erneut ./deploy.sh${AUS}"
+    fi
+    echo "${FETT}===============================================================${AUS}"
+}
+
 # --- Vorbedingungen -------------------------------------------------------
 # composer.json/.lock sind auf einer Instanz dauerhaft geaendert - dort stehen die
 # per composer require dazugeholten Module, die der generische Core nicht kennt.
@@ -66,6 +137,8 @@ fi
 schritt "Code holen"
 vorher_deploy="$(git rev-parse "HEAD:$(basename "$0")" 2>/dev/null || true)"
 vorher_head="$(git rev-parse HEAD)"
+# Stand VOR dem Deploy fuer die Zusammenfassung - ueberlebt den Neustart unten.
+HEAD_VORHER="${DEPLOY_HEAD_VORHER:-$vorher_head}"
 git pull --ff-only
 # Neuer Code? (Nach einem Neustart wegen geaenderter deploy.sh steht das in der Umgebung.)
 CODE_NEU="${DEPLOY_CODE_NEU:-0}"
@@ -79,7 +152,7 @@ CODE_NEU="${DEPLOY_CODE_NEU:-0}"
 if [ -n "$vorher_deploy" ] \
     && [ "$vorher_deploy" != "$(git rev-parse "HEAD:$(basename "$0")" 2>/dev/null || true)" ]; then
     schritt "deploy.sh wurde aktualisiert - Neustart mit der neuen Fassung"
-    DEPLOY_CODE_NEU=1 exec "$0" "$@"
+    DEPLOY_CODE_NEU=1 DEPLOY_HEAD_VORHER="$HEAD_VORHER" exec "$0" "$@"
 fi
 
 # Versionsangabe der Fusszeile (App\Support\Version): letzter Tag + Commits danach.
@@ -99,6 +172,7 @@ schritt "PHP-Abhaengigkeiten"
 # Kein --prefer-dist: Instanzen setzen preferred-install teils bewusst auf "source"
 # (private VCS-Repos ohne API). Das Flag wuerde diese Einstellung ueberstimmen.
 lock_vorher="$(sha1sum composer.lock 2>/dev/null || true)"
+MODULE_VORHER="$(module_staende)"
 $COMPOSER update "do1emu/*" --no-dev --optimize-autoloader --no-interaction
 MODULE_NEU=0
 [ "$lock_vorher" != "$(sha1sum composer.lock 2>/dev/null || true)" ] && MODULE_NEU=1
@@ -113,7 +187,7 @@ if [ "$IMMER" = 0 ] && [ "$CODE_NEU" = 0 ] && [ "$MODULE_NEU" = 0 ] && [ "$OFFEN
     echo
     echo "Nichts Neues: kein neuer Code, keine neuen Modulversionen, keine offenen Migrationen."
     echo "Kein Wartungsmodus, nichts weiter zu tun. (Alles trotzdem: ./deploy.sh --immer)"
-    echo "Aktueller Stand: $(git log --oneline -1)"
+    zusammenfassung
     exit 0
 fi
 echo "Neu: Code=$CODE_NEU Module=$MODULE_NEU offene Migrationen=$OFFEN (1 = ja)"
@@ -191,5 +265,5 @@ if [ -n "${DIENSTE:-}" ]; then
     done
 fi
 
-echo
-echo "Fertig. Aktueller Stand: $(git log --oneline -1)"
+zusammenfassung
+echo "${GRUEN}Fertig.${AUS}"
