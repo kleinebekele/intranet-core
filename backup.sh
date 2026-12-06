@@ -8,7 +8,8 @@
 #   ./backup.sh --stand     vorhandene Sicherungen auflisten (aendert nichts)
 #
 # Gesichert wird:
-#   - die Datenbank (mysqldump, Zugangsdaten aus der .env)  -> Snapshot-Tag "db"
+#   - die Datenbank (mysqldump, Zugangsdaten aus der .env) und die aus
+#     BACKUP_DATENBANKEN, je eine eigene Snapshot-Reihe   -> Tag "db", Pfad /<name>.sql
 #   - .env, deploy.env, backup.env, composer.json/.lock, storage/app  -> Tag "dateien"
 #
 # Ziel, restic-Pfad und Passwortdatei stehen in der NICHT versionierten backup.env
@@ -91,13 +92,18 @@ case "$DB_CONNECTION" in
             echo "user=$(env_wert DB_USERNAME)"
             echo "password=\"$(env_wert DB_PASSWORD)\""
         } > "$MYCNF"
-        DB_NAME="$(env_wert DB_DATABASE)"
-        schritt "Datenbank $DB_NAME"
-        restic_ backup --quiet --host "$BACKUP_HOST" --tag db \
-            --stdin-from-command --stdin-filename "$DB_NAME.sql" -- \
-            "$MYSQLDUMP" --defaults-extra-file="$MYCNF" \
-                --single-transaction --quick --routines --triggers --hex-blob \
-                --no-tablespaces --default-character-set=utf8mb4 "$DB_NAME"
+        # Haupt-DB aus der .env, dazu weitere aus BACKUP_DATENBANKEN (gleicher DB-Benutzer).
+        # Je Datenbank ein eigener Snapshot mit Pfad /<name>.sql.
+        # shellcheck disable=SC2206
+        DB_NAMEN=("$(env_wert DB_DATABASE)" ${BACKUP_DATENBANKEN:-})
+        for DB_NAME in "${DB_NAMEN[@]}"; do
+            schritt "Datenbank $DB_NAME"
+            restic_ backup --quiet --host "$BACKUP_HOST" --tag db \
+                --stdin-from-command --stdin-filename "$DB_NAME.sql" -- \
+                "$MYSQLDUMP" --defaults-extra-file="$MYCNF" \
+                    --single-transaction --quick --routines --triggers --hex-blob \
+                    --no-tablespaces --default-character-set=utf8mb4 "$DB_NAME"
+        done
         ;;
     sqlite)
         schritt "Datenbank SQLite (liegt unter database/, wird mit den Dateien gesichert)"
@@ -121,7 +127,7 @@ restic_ backup --quiet --host "$BACKUP_HOST" --tag dateien "${PFADE[@]}"
 # --- Alte Staende ausduennen ----------------------------------------------
 schritt "Aufraeumen ($BACKUP_BEHALTEN)"
 # shellcheck disable=SC2086
-restic_ forget --quiet --host "$BACKUP_HOST" --group-by host,tags $BACKUP_BEHALTEN --prune
+restic_ forget --quiet --host "$BACKUP_HOST" --group-by host,tags,paths $BACKUP_BEHALTEN --prune
 
 if [ "$MODUS" = "--pruefen" ]; then
     schritt "Stichprobe: 10 % der Daten lesen"

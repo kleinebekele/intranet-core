@@ -7,6 +7,11 @@ Datumsangaben nach ISO (JJJJ-MM-TT). Module (z. B. `do1emu/module-news`,
 
 ## [Unveröffentlicht]
 
+## [1.6.1] – 2026-12-06
+
+### Geändert
+- `backup.sh`: weitere Datenbanken desselben DB-Benutzers über `BACKUP_DATENBANKEN` (je eigene Snapshot-Reihe mit Pfad `/<name>.sql`); Ausdünnen gruppiert jetzt nach Host, Tags **und** Pfad, damit sich die Datenbanken nicht gegenseitig verdrängen.
+
 ## [1.6.0] – 2026-12-06
 
 ### Hinzugefügt
