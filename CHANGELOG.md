@@ -7,6 +7,11 @@ Datumsangaben nach ISO (JJJJ-MM-TT). Module (z. B. `do1emu/module-news`,
 
 ## [Unveröffentlicht]
 
+## [1.6.0] – 2026-12-06
+
+### Hinzugefügt
+- `backup.sh`: Sicherung einer Instanz mit restic – Datenbank per `mysqldump`, `.env`, `storage/app`, `composer.json`/`.lock` –, verschlüsselt und dedupliziert, mit Ausdünnen alter Stände und optionaler Datenstichprobe (`--pruefen`). Einstellungen in der nicht versionierten `backup.env` (Vorlage `backup.env.example`).
+
 ## [1.5.0] – 2026-12-04
 
 ### Hinzugefügt

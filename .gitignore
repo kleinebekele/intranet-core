@@ -31,3 +31,6 @@ Thumbs.db
 
 # Serverspezifische Deploy-Pfade
 deploy.env
+
+# Serverspezifische Sicherungs-Einstellungen
+backup.env

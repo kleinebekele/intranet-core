@@ -124,6 +124,22 @@ Der Laravel-Scheduler braucht auf jedem Server genau **einen** Cron-Eintrag:
 
 Ohne ihn läuft keine geplante Aufgabe – und bei aktivem Mail-Ausgangskorb geht keine Mail raus.
 
+## Sicherung (`backup.sh`)
+
+`./backup.sh` sichert eine Instanz mit **restic** (verschlüsselt, dedupliziert): die Datenbank
+per `mysqldump` (Zugangsdaten aus der `.env`, Snapshot-Tag `db`) sowie `.env`, `deploy.env`,
+`backup.env`, `composer.json`/`.lock` und `storage/app` (Tag `dateien`). Danach `forget --prune`
+nach `BACKUP_BEHALTEN`; `--pruefen` liest zusätzlich 10 % der Daten zurück, `--stand` listet.
+
+- Ziel, restic-Pfad und Passwortdatei stehen in der **nicht versionierten** `backup.env`
+  (Vorlage `backup.env.example`). restic ≥ 0.17 (`--stdin-from-command`).
+- Ausgaben gehen nach `storage/logs/backup.log`; auf stderr kommt nur im Fehlerfall etwas,
+  dazu Exit ≠ 0 – so meldet sich der Cron (Plesk: „Bei Fehlern benachrichtigen").
+- `flock` verhindert Doppelläufe, falls Cron eine Minute nachholt.
+- `composer.json`/`.lock` gehören dazu, weil sie die Modulauswahl der Instanz tragen.
+- Die serverspezifische Einrichtung (Ziel, Zeitplan, Wiederherstellung) steht im Runbook der
+  jeweiligen Instanz, nicht hier.
+
 ## Nützliche Befehle
 
 | Befehl | Zweck |
