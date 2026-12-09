@@ -32,21 +32,24 @@
         <select name="typ" x-model="typ" class="w-full rounded-md border-gray-300 text-sm">
             <option value="mail">Mail</option>
             <option value="teams">Teams</option>
+            @foreach ($zustellwege ?? [] as $wegTyp => $wegLabel)
+                <option value="{{ $wegTyp }}">{{ $wegLabel }}</option>
+            @endforeach
             <option value="ohne">ohne (stumm)</option>
         </select>
     </div>
     <div x-show="typ === 'ohne'" x-cloak class="md:col-span-2 text-xs text-gray-500">
         Meldungen dieser Art werden verworfen – kein Versand, nichts bleibt unter „offen" liegen.
     </div>
-    <div x-show="typ === 'mail'" x-cloak>
-        <label class="block text-xs font-medium text-gray-600 mb-1">Mail an</label>
+    <div x-show="typ !== 'teams' && typ !== 'ohne'" x-cloak>
+        <label class="block text-xs font-medium text-gray-600 mb-1" x-text="typ === 'mail' ? 'Mail an' : 'An'">Mail an</label>
         <select name="mail_ziel" x-model="mailZiel" class="w-full rounded-md border-gray-300 text-sm">
             <option value="admins">alle System-Admins</option>
             <option value="benutzer">bestimmten Administrator</option>
             <option value="adresse">feste Adresse</option>
         </select>
     </div>
-    <div x-show="typ === 'mail' && mailZiel === 'benutzer'" x-cloak>
+    <div x-show="typ !== 'teams' && typ !== 'ohne' && mailZiel === 'benutzer'" x-cloak>
         <label class="block text-xs font-medium text-gray-600 mb-1">Administrator</label>
         <select name="mail_user_id" class="w-full rounded-md border-gray-300 text-sm">
             <option value="">– bitte wählen –</option>
@@ -55,7 +58,7 @@
             @endforeach
         </select>
     </div>
-    <div x-show="typ === 'mail' && mailZiel === 'adresse'" x-cloak>
+    <div x-show="typ !== 'teams' && typ !== 'ohne' && mailZiel === 'adresse'" x-cloak>
         <label class="block text-xs font-medium text-gray-600 mb-1">Adresse</label>
         <input name="mail_empfaenger" type="email"
                class="w-full rounded-md border-gray-300 text-sm" placeholder="name@firma.de">

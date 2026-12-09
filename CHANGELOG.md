@@ -7,6 +7,11 @@ Datumsangaben nach ISO (JJJJ-MM-TT). Module (z. B. `do1emu/module-news`,
 
 ## [Unveröffentlicht]
 
+## [1.7.0] – 2026-12-09
+
+### Hinzugefügt
+- Ekkon-Benachrichtigungen: Module können eigene Zustellwege anmelden (`App\Ekkon\Services\Zustellwege`). Sie erscheinen im Routen-Formular als weiterer Typ, das Ziel wird wie bei Mail gewählt; der Versand-Task fragt sie für jeden Typ außer Mail und Teams.
+
 ## [1.6.2] – 2026-12-09
 
 ### Geändert

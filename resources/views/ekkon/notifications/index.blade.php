@@ -148,7 +148,7 @@
                                                     <a href="{{ route('admin.mailvorlagen.edit', 'ekkon:'.$route->meldungsart) }}{{ $route->vorschauMail() ? '?testmail='.urlencode($route->vorschauMail()) : '' }}"
                                                        class="text-indigo-600 hover:underline" title="Mailvorlage bearbeiten">Mail</a>
                                                 @else
-                                                    {{ ['mail' => 'Mail', 'teams' => 'Teams', 'ohne' => 'ohne'][$route->typ] ?? $route->typ }}
+                                                    {{ (['mail' => 'Mail', 'teams' => 'Teams', 'ohne' => 'ohne'] + ($zustellwege ?? []))[$route->typ] ?? $route->typ }}
                                                 @endif
                                             </td>
                                             <td class="py-2 pr-4">{{ $route->zielText() }}</td>

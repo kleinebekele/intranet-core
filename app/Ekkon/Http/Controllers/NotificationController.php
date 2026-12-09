@@ -41,6 +41,8 @@ class NotificationController extends Controller
             'graphMoeglich' => (new GraphKontoVerbindung)->moeglich(),
             'graphUmleitung' => (new GraphKontoVerbindung)->umleitungsAdresse(),
             'routes' => NotificationRoute::query()->with(['channel', 'mailUser'])->orderBy('meldungsart')->get(),
+            // Zusätzliche Zustellwege aus Modulen (typ => Beschriftung).
+            'zustellwege' => app(\App\Ekkon\Services\Zustellwege::class)->alle(),
             // Auswahl für „Mail an einen bestimmten Administrator".
             'admins' => \App\Models\User::query()->where('is_admin', true)
                 ->orderBy('name')->get(['id', 'name', 'email']),
@@ -263,11 +265,13 @@ class NotificationController extends Controller
     {
         // Bei Mail eines von drei Zielen: alle Admins, ein bestimmter Benutzer,
         // oder eine feste Adresse.
-        $mailZiel = $request->input('typ') === 'mail' ? $request->input('mail_ziel', 'admins') : null;
+        // Zusätzliche Zustellwege (z. B. „kira") wählen ihr Ziel wie Mail.
+        $zusatz = array_keys(app(\App\Ekkon\Services\Zustellwege::class)->alle());
+        $mailZiel = in_array($request->input('typ'), ['mail', ...$zusatz], true) ? $request->input('mail_ziel', 'admins') : null;
 
         $daten = $request->validate([
             'meldungsart' => ['required', 'string', Rule::in(array_keys($this->registry->meldungsarten()))],
-            'typ' => ['required', Rule::in(['mail', 'teams', NotificationRoute::TYP_OHNE])],
+            'typ' => ['required', Rule::in(['mail', 'teams', NotificationRoute::TYP_OHNE, ...$zusatz])],
             'teams_channel_id' => ['nullable', 'exists:ekkon_teams_channels,id', 'required_if:typ,teams'],
             'mail_ziel' => ['nullable', Rule::in(['admins', 'benutzer', 'adresse'])],
             // Feste Adresse nur nötig, wenn Mail-Ziel „feste Adresse" ist.

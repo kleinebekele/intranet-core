@@ -65,6 +65,10 @@ Das Routing passiert beim **Anlegen** (`src/Services/Benachrichtiger.php`), der 
 bewusst dumm (`src/Tasks/Notifications/SendNotifications.php`).
 
 - Kein `if ($meldungsart === …)` im Versand — Fallunterscheidung gehört in die Routing-Tabelle.
+- **Zusätzliche Zustellwege** (seit 2026-12-09, `Services/Zustellwege`): Module melden im `boot()` einen
+  Typ samt Zustellfunktion an (erster: `kira` aus dem RAV-KI-Modul = Hinweis im Teams-Chat der Person).
+  Ziel wählt man wie bei Mail, es kommt als Mailadresse in `ziel`. `mail`/`teams`/`ohne`/`keins` sind
+  reserviert. Versand: `SendNotifications::zustellen` → `default` fragt die Zustellwege.
 - Meldungsarten deklariert der Task selbst (`public array $meldungsarten`); die Maske bietet
   nur diese an.
 - Teams läuft über einen **Workflow**, nicht über den klassischen Connector (der ist abgekündigt).

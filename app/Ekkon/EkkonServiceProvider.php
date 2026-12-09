@@ -70,6 +70,8 @@ class EkkonServiceProvider extends ModuleServiceProvider
         // noch vor dem ersten Provider (Altnamen::registryBinden in bootstrap/app.php).
         // Paket-Provider haben ihre Tasks hier oft längst angemeldet.
         $this->app->singletonIf(TaskRegistry::class);
+        // Zusätzliche Zustellwege der Module (z. B. „kira") – Module melden sie im boot() an.
+        $this->app->singletonIf(\App\Ekkon\Services\Zustellwege::class);
 
         $this->app->make(TaskRegistry::class)->addSource(
             app_path('Ekkon/Tasks'),

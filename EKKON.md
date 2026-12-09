@@ -168,6 +168,27 @@ nicht zur `if`-Wüste wachsen. Gibt es für eine Meldungsart keine Route, versch
 die Meldung nicht, sondern bleibt als `ohne_ziel` sichtbar: Sonst vergisst man die
 Route und merkt monatelang nicht, dass niemand informiert wird.
 
+### Eigene Zustellwege
+
+Neben Mail und Teams kann ein Modul einen eigenen Weg mitbringen (z. B. einen Chat-Bot).
+Er erscheint im Routen-Formular als weiterer Typ; das Ziel wählt man wie bei Mail
+(alle Admins, ein Administrator, feste Adresse) und bekommt es als Mailadresse:
+
+```php
+public function boot(): void
+{
+    parent::boot();
+    if (class_exists(\App\Ekkon\Services\Zustellwege::class)) {
+        app(\App\Ekkon\Services\Zustellwege::class)->registriere('bot', 'Bot (Chat)',
+            fn (\App\Ekkon\Models\Notification $n): ?string => MeinBot::sende($n->ziel, $n->titel, $n->html ?? $n->text));
+    }
+}
+```
+
+Die Funktion liefert `null` = zugestellt, sonst den Fehlertext (Ausnahmen werden zum
+Fehlertext). Ist das Modul aus, scheitern offene Meldungen dieses Typs mit „Unbekannter Typ"
+und bleiben sichtbar liegen.
+
 ## Lizenz
 
 MIT.

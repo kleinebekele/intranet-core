@@ -204,7 +204,8 @@ class SendNotifications extends EkkonTask
         return match ($n->typ) {
             'teams' => $this->teams($n),
             'mail' => $this->mail($n),
-            default => 'Unbekannter Typ: '.$n->typ,
+            // Weitere Wege bringen Module mit (Zustellwege), z. B. „kira".
+            default => app(\App\Ekkon\Services\Zustellwege::class)->zustellen($n),
         };
     }
 
