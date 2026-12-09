@@ -7,6 +7,11 @@ Datumsangaben nach ISO (JJJJ-MM-TT). Module (z. B. `do1emu/module-news`,
 
 ## [Unveröffentlicht]
 
+## [1.6.2] – 2026-12-09
+
+### Geändert
+- Ekkon-Taskliste: ⌀-Dauer als erste Spalte, Aktionen (ausführen, pausieren, Einstellungen, Logs, Warnungen) direkt hinter dem Tasknamen statt am Zeilenende; Dauer, Task und Aktionen bleiben schmal, Zeilen abwechselnd hinterlegt – bei breitem Fenster ist klar, welcher Wert zu welchem Task gehört.
+
 ## [1.6.1] – 2026-12-06
 
 ### Geändert

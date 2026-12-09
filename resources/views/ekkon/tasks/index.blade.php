@@ -93,6 +93,9 @@
     @endphp
 
     <style>
+        /* Zeilen abwechselnd hinterlegt (Emanuel 09.12.: „bei breitem Fenster sieht man besser, welcher Wert wohin gehört“);
+           currentColor → passt hell und dunkel, Fehlerzeilen behalten ihr Rot */
+        .ekkon-zebra > tbody > tr:nth-child(even):not(.bg-red-50) { background-color: color-mix(in srgb, currentColor 5%, transparent); }
         /* Laufender Task: das Männchen rennt. */
         @keyframes ekkon-renn {
             0%, 100% { transform: translateX(-2px) rotate(-8deg); }
@@ -423,19 +426,16 @@
                     </button>
 
                     <div x-show="offen || filter !== 'alle'" @if (! $modul['aktiv']) x-cloak @endif class="overflow-x-auto border-t border-gray-100">
-                        <table class="w-full text-sm">
+                        <table class="ekkon-zebra w-full text-sm">
                             <thead>
                                 <tr class="text-xs text-gray-400 text-left">
                                     <th class="w-6"></th>
-                                    <th class="py-1 pr-2 font-normal">Task</th>
+                                    <th class="py-1 pr-2 font-normal text-right whitespace-nowrap w-px" title="durchschnittliche Dauer (min/max)">⌀-Dauer</th>
+                                    <th class="py-1 pr-2 font-normal w-px whitespace-nowrap">Task</th>
+                                    <th class="py-1 pr-4 font-normal w-px whitespace-nowrap">Aktionen</th>
                                     <th class="py-1 pr-2 font-normal text-right whitespace-nowrap">letzter</th>
                                     <th class="py-1 pr-2 font-normal text-right whitespace-nowrap" title="sortiert: der nächste Lauf steht oben">nächster ↓</th>
                                     <th class="py-1 pr-2 font-normal text-right whitespace-nowrap" title="Anzahl Läufe (mit der Maus: belegter Platz)">Läufe</th>
-                                    <th class="py-1 pr-2 font-normal text-right whitespace-nowrap" title="durchschnittliche Dauer (min/max)">⌀-Dauer</th>
-                                    <th class="py-1 px-1 font-normal text-center" title="Warnungen: Fehler in den letzten 10 Läufen"><i class='bx bx-error'></i></th>
-                                    <th class="py-1 px-1 font-normal text-center" title="Einstellungen"><i class='bx bx-cog'></i></th>
-                                    <th class="py-1 px-1 font-normal text-center" title="Logs"><i class='bx bx-list-ul'></i></th>
-                                    <th class="w-16"></th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -463,20 +463,17 @@
                 $alleZeilen = $sortieren($alleZeilen);
             @endphp
             <section id="ekkon-liste" x-show="! gruppiert" x-cloak class="bg-white shadow-sm sm:rounded-lg overflow-x-auto">
-                <table class="w-full text-sm">
+                <table class="ekkon-zebra w-full text-sm">
                     <thead>
                         <tr class="text-xs text-gray-400 text-left">
                             <th class="w-6"></th>
-                            <th class="py-1.5 pr-2 font-normal">Task</th>
+                            <th class="py-1.5 pr-2 font-normal text-right whitespace-nowrap w-px" title="durchschnittliche Dauer (min/max)">⌀-Dauer</th>
+                            <th class="py-1.5 pr-2 font-normal w-px whitespace-nowrap">Task</th>
+                            <th class="py-1.5 pr-4 font-normal w-px whitespace-nowrap">Aktionen</th>
                             <th class="py-1.5 pr-2 font-normal">Modul</th>
                             <th class="py-1.5 pr-2 font-normal text-right whitespace-nowrap">letzter</th>
                             <th class="py-1.5 pr-2 font-normal text-right whitespace-nowrap" title="sortiert: der nächste Lauf steht oben">nächster ↓</th>
                             <th class="py-1.5 pr-2 font-normal text-right whitespace-nowrap" title="Anzahl Läufe (mit der Maus: belegter Platz)">Läufe</th>
-                            <th class="py-1.5 pr-2 font-normal text-right whitespace-nowrap" title="durchschnittliche Dauer (min/max)">⌀-Dauer</th>
-                            <th class="py-1.5 px-1 font-normal text-center" title="Warnungen: Fehler in den letzten 10 Läufen"><i class='bx bx-error'></i></th>
-                            <th class="py-1.5 px-1 font-normal text-center" title="Einstellungen"><i class='bx bx-cog'></i></th>
-                            <th class="py-1.5 px-1 font-normal text-center" title="Logs"><i class='bx bx-list-ul'></i></th>
-                            <th class="w-16"></th>
                         </tr>
                     </thead>
                     <tbody>
