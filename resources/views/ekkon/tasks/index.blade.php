@@ -133,6 +133,12 @@
                                 const p = await r.json();
                                 const vorher = Object.keys(this.laufend).sort().join('|');
                                 this.laufend = p.laufend;
+                                // Offener Verlauf zeigt einen laufenden Lauf, der inzwischen fertig ist → neu laden,
+                                // sonst dreht der Kreis, bis man die Seite neu lädt (Emanuel 11.12.).
+                                if (this.fenster?.typ === 'logs' && ! this.fenster.laden && ! p.laufend[this.fenster.key]
+                                    && this.$refs.fensterInhalt?.querySelector('[data-laeuft-seit]')) {
+                                    this.fensterLaden(this.fenster.url);
+                                }
                                 if (p.stand !== this.stand || vorher !== Object.keys(p.laufend).sort().join('|')) {
                                     this.stand = p.stand;
                                     await this.neuLaden();
@@ -192,6 +198,7 @@
             async fensterLaden(url) {
                 const box = this.$refs.fensterInhalt;
                 this.fenster.laden = true;
+                this.fenster.url = url; // geblättert/„alle Läufe“: beim Nachladen dieselbe Ansicht
                 try {
                     const r = await fetch(url, { headers: { 'Accept': 'text/html', 'X-Requested-With': 'XMLHttpRequest' } });
                     box.innerHTML = r.ok ? await r.text() : '<p class="text-red-700">Laden fehlgeschlagen (HTTP ' + r.status + ').</p>';

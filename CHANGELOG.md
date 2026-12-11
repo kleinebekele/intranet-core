@@ -7,6 +7,11 @@ Datumsangaben nach ISO (JJJJ-MM-TT). Module (z. B. `do1emu/module-news`,
 
 ## [Unveröffentlicht]
 
+## [1.7.1] – 2026-12-11
+
+### Behoben
+- Ekkon-Übersicht: Das Fenster „Logs“ lädt sich neu, sobald ein darin als laufend gezeigter Lauf fertig ist – vorher drehte der Kreis bis zum Neuladen der Seite.
+
 ## [1.7.0] – 2026-12-09
 
 ### Hinzugefügt
