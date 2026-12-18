@@ -82,11 +82,45 @@ class Navigation
                 $module->menuItems
                     ->filter(fn ($item) => $item->isVisibleTo($user))
                     ->filter(fn ($item) => $this->runtimeVisible($module->key, $item))
+                    ->each(fn ($item) => $item->unterpunkte = $this->unterpunkte($module->key, $item))
                     ->values()
             );
         }
 
         return $module;
+    }
+
+    /**
+     * Laufzeit-Unterpunkte eines Menüpunkts (siehe MenuItem::$unterpunkte).
+     * Fehler kosten nur die Unterpunkte, nie das Menü.
+     *
+     * @return array<int, array{label: string, url: string, aktiv: bool, punkt: ?string}>
+     */
+    private function unterpunkte(string $moduleKey, ModuleMenuItem $item): array
+    {
+        $callback = collect($this->registry->manifest($moduleKey)?->items ?? [])
+            ->firstWhere('key', $item->key)?->unterpunkte;
+
+        if ($callback === null) {
+            return [];
+        }
+
+        try {
+            return collect($callback())
+                ->filter(fn ($p) => is_array($p) && isset($p['label'], $p['url']))
+                ->map(fn (array $p) => [
+                    'label' => (string) $p['label'],
+                    'url' => (string) $p['url'],
+                    'aktiv' => (bool) ($p['aktiv'] ?? false),
+                    'punkt' => isset($p['punkt']) ? (string) $p['punkt'] : null,
+                ])
+                ->values()
+                ->all();
+        } catch (\Throwable $e) {
+            report($e);
+
+            return [];
+        }
     }
 
     /**

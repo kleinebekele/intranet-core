@@ -15,6 +15,14 @@ class ModuleMenuItem extends Model
 {
     protected $fillable = ['module_id', 'key', 'label', 'route_name', 'icon', 'group_label', 'position'];
 
+    /**
+     * Laufzeit-Unterpunkte (siehe MenuItem::$unterpunkte), von der Navigation
+     * im Modul-Kontext gesetzt; nicht gespeichert.
+     *
+     * @var array<int, array{label: string, url: string, aktiv: bool, punkt: ?string}>
+     */
+    public array $unterpunkte = [];
+
     protected $casts = [
         'position' => 'integer',
         'admins_only' => 'boolean',

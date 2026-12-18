@@ -7,6 +7,11 @@ Datumsangaben nach ISO (JJJJ-MM-TT). Module (z. B. `do1emu/module-news`,
 
 ## [Unveröffentlicht]
 
+## [1.8.0] – 2026-12-18
+
+### Hinzugefügt
+- Seitenleiste: Menüpunkte können Unterpunkte zur Laufzeit liefern (`ModuleManifest::item(…, unterpunkte: fn () => [...])`, je Eintrag `label`, `url`, `aktiv`, `punkt`). Sie stehen aufklappbar unter dem Punkt; offen, wenn einer aktiv ist, sonst merkt sich der Browser den Zustand. Erster Nutzer: Projekte zeigt alle Projekte.
+
 ## [1.7.1] – 2026-12-11
 
 ### Behoben
